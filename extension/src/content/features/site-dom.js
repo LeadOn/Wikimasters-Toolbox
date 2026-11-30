@@ -22,6 +22,7 @@ import {resolveCard} from "./card-lookup";
 import {collectionView, setCollectionView} from "./collection-view";
 import {ensureCollectionOrder} from "./collection-order";
 import {stonksPage, isStonksOpen, openStonks, closeStonks} from "./stonks";
+import {sniperPage, isSniperOpen, openSniper, closeSniper} from "./sniper";
 import {mountPackRecap} from "../ui/PackRecap";
 import {mountDropRates} from "../ui/DropRates";
 import {mountIsland} from "../ui/islands/mount";
@@ -32,11 +33,12 @@ import {FriendTrades} from "../ui/islands/FriendTrades";
 import {TradeRecap} from "../ui/islands/TradeRecap";
 import {TradeFilter} from "../ui/islands/TradeFilter";
 import {StonksPage} from "../ui/islands/StonksPage";
+import {SniperTab} from "../ui/tabs/SniperTab";
 import {RevealSide} from "../ui/islands/RevealSide";
 import {SuspenseLadder} from "../ui/islands/Suspense";
 import {readSession} from "../lib/session";
 import {themeMemo, tagColor, otherTheme} from "../state/themes";
-import {iconSvg, markSvg, markOutlineSvg, stonksOutlineSvg} from "../../shared/brand.mjs";
+import {iconSvg, markSvg, markOutlineSvg, stonksOutlineSvg, sniperOutlineSvg} from "../../shared/brand.mjs";
 import {L, LOCALE} from "../../shared/i18n";
 import fontsCss from "../../shared/fonts.css";
 import siteCss from "../ui/site.css";
@@ -203,8 +205,17 @@ function addNavEntries(nav, popup) {
     stonks.remove();
     stonks = null;
   }
+  let sniper = nav.querySelector(".wmt-nav-sniper");
+  if (!sniper) {
+    const anchor = stonks || nav.querySelector(SEL.marketLink) || nav.querySelector(".wmt-nav-toolbox");
+    if (anchor) {
+      sniper = navEntry(model, {cls: "wmt-nav-sniper", href: "#sniper", label: "Sniper", icon: sniperOutlineSvg(), onClick: then(openSniper)});
+      anchor.parentElement.insertBefore(sniper, anchor.nextSibling);
+    }
+  }
   // Le menu « Plus » garde son apparence : l'entrée active est celle de la barre du bas, d'un autre style
   if (!popup) markStonksNav(nav, stonks);
+  if (!popup) markSniperNav(nav, sniper);
 }
 
 // Page Stonks ouverte : son entrée prend l'apparence de l'entrée active du site, et celle-ci
@@ -234,6 +245,30 @@ function markStonksNav(nav, link) {
   link.setAttribute("aria-current", "page");
 }
 
+const sniperSwaps = new Map();
+function markSniperNav(nav, link) {
+  const open = Boolean(link) && isSniperOpen();
+  const swapped = sniperSwaps.get(nav);
+  if (swapped && (!open || swapped.link !== link)) {
+    const {site, siteClass, siteCurrent, path} = swapped;
+    if (location.pathname === path && site.isConnected) {
+      site.className = siteClass;
+      if (siteCurrent != null) site.setAttribute("aria-current", siteCurrent);
+    }
+    swapped.link.className = swapped.linkClass;
+    swapped.link.removeAttribute("aria-current");
+    sniperSwaps.delete(nav);
+  }
+  if (!open || sniperSwaps.has(nav)) return;
+  const active = [...nav.querySelectorAll("a[href^='/']")].find(isActiveLink);
+  if (!active) return;
+  sniperSwaps.set(nav, {site: active, siteClass: active.className, siteCurrent: active.getAttribute("aria-current"), link, linkClass: link.className, path: location.pathname});
+  active.className = link.className.replace(/\s*\bwmt-\S+/g, "").trim();
+  active.removeAttribute("aria-current");
+  link.className = `${sniperSwaps.get(nav).siteClass} wmt-nav-link wmt-nav-sniper`;
+  link.setAttribute("aria-current", "page");
+}
+
 // Page Stonks : à la place du contenu de la page en cours. Les blocs de <main> sont masqués (repère
 // data-wmt-covered), et rendus à la fermeture.
 function ensureStonksPage() {
@@ -248,6 +283,18 @@ function ensureStonksPage() {
     }
   } else hideIsland("stonks");
   const host = main && islands.get("stonks").host;
+  for (const el of document.querySelectorAll("[data-wmt-covered]")) if (!main || el.parentElement !== main) delete el.dataset.wmtCovered;
+  if (main) for (const child of main.children) if (child !== host && child.dataset.wmtCovered == null) child.dataset.wmtCovered = "";
+}
+
+function ensureSniperPage() {
+  const main = isSniperOpen() ? document.querySelector(SEL.main) : null;
+  if (main) {
+    const opening = !islands.get("sniper")?.host.isConnected;
+    showIsland("sniper", SniperTab, {}, appendTo(main));
+    if (opening) { main.scrollTop = 0; window.scrollTo(0, 0); }
+  } else hideIsland("sniper");
+  const host = main && islands.get("sniper").host;
   for (const el of document.querySelectorAll("[data-wmt-covered]")) if (!main || el.parentElement !== main) delete el.dataset.wmtCovered;
   if (main) for (const child of main.children) if (child !== host && child.dataset.wmtCovered == null) child.dataset.wmtCovered = "";
 }
@@ -1084,6 +1131,7 @@ function run() {
   attempt("bilan d'un échange", ensureTradeRecap);
   attempt("filtre de prix d'un échange", ensureTradeFilter);
   attempt("page Stonks", ensureStonksPage);
+  attempt("page Sniper", ensureSniperPage);
   for (const tile of document.querySelectorAll(SEL.tile)) attempt("badges des cartes", () => decorateTile(tile, version));
   forgetDetached();
 }
@@ -1129,6 +1177,7 @@ export function startSiteDom() {
   tradeFilter.subscribe(schedule);
   tradeSide.subscribe(schedule);
   stonksPage.subscribe(schedule);
+  sniperPage.subscribe(schedule);
   // Page Stonks ouverte : un lien du site (menu, logo) la ferme, même vers la page en cours
   document.addEventListener(
     "click",
@@ -1139,6 +1188,11 @@ export function startSiteDom() {
     },
     true,
   );
+  document.addEventListener("click", (e) => {
+    if (!isSniperOpen() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest?.(SEL.siteLink);
+    if (link && !link.classList.contains("wmt-nav-link")) closeSniper();
+  }, true);
   // Ignore nos propres ajouts (badges, images) pour ne pas boucler
   const ours = (n) => n.nodeType === 1 && /\bwmt-/.test(n.className || "");
   new MutationObserver((mutations) => {

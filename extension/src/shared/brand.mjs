@@ -35,6 +35,9 @@ export const markOutlineSvg = (size = 24) =>
 export const stonksOutlineSvg = (size = 24) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M4 15.5l5-5 3.5 3.5L19 7.5"/><path d="M14.5 7.5H19V12"/></svg>`;
 
+export const sniperOutlineSvg = (size = 24) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>`;
+
 const F = 'fill="currentColor" stroke="none"';
 
 export const ICONS = {
@@ -44,6 +47,7 @@ export const ICONS = {
   trades: '<path d="M3 6.5h13.25M12.75 3l3.5 3.5-3.5 3.5"/><path d="M17 13.5H3.75M7.25 10l-3.5 3.5 3.5 3.5"/>',
   prices: `<path d="M10.25 2.75h7v7l-7.5 7.5-7-7z"/><path ${F} d="M12.75 5.25h2v2h-2z"/>`,
   market: '<path d="M10.17 4.25l5.83 5.83-2.83 2.83-5.83-5.83z"/><path d="M10.25 10 3.75 16.5M10.75 17.25h6.5"/>',
+  sniper: '<circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/>',
   packs: `<path d="M4.75 4.5 6.5 3l1.75 1.5L10 3l1.75 1.5L13.5 3l1.75 1.5v11L13.5 17l-1.75-1.5L10 17l-1.75-1.5L6.5 17l-1.75-1.5z"/><path ${F} d="M10 7.5 12.5 10 10 12.5 7.5 10z"/>`,
   families: `<path ${F} d="M2.75 2.75h6v7h-6zM11.25 2.75h6v7h-6z"/><path d="M3.5 11h4.5v5.5H3.5zM12 11h4.5v5.5H12z"/>`,
   images: `<path d="M2.75 3.75h14.5v12.5H2.75z"/><path d="M2.75 14l4.5-4.5 3.25 3.25 2-2 4.75 4.75"/><path ${F} d="M12.5 6h2.25v2.25H12.5z"/>`,

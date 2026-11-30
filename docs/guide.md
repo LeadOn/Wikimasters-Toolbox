@@ -290,6 +290,10 @@ Le site recalcule ses prix au fil de la journée. Un prix est relu quand il a pl
 
   Vous gardez toujours au moins un exemplaire : une carte quitte la liste quand il ne vous en reste qu'un. L'exemplaire vendu ou défaussé est le moins rare, jamais un favori (le site les verrouille), une carte shiny en dernier ; si tous vos exemplaires sont en favori, ni la vente ni la défausse ne sont possibles. L'étiquette `Doublon` de l'exemplaire restant est retirée au prochain tri.
 
+### Sniper
+
+L'entrée **Sniper** du menu du site ouvre une page à part entière, comme *Stonks*. Elle affiche les enchères dont la mise actuelle est sous le prix moyen hebdomadaire fiable de la carte dans sa rareté. Le pourcentage d'économie compare la mise actuelle au prix moyen ; le curseur règle la remise minimale de 0 à 100 %, par pas de 5 (25 % par défaut). Filtrez les raretés (aucune sélection signifie toutes) et triez par fin imminente (dans les 60 prochaines secondes), prix croissant, prix décroissant ou date récente. Les enchères terminées sont retirées de la liste. **Charger la suite** lit la page suivante du marché. Activez **Recherche continue** pour parcourir automatiquement les pages, avec une pause entre les lectures et avant chaque nouveau cycle ; coupez-la pour arrêter. Les prix manquants sont demandés via le quota partagé des prix ; une enchère sans prix fiable n'est pas affichée.
+
 ### Paquets
 
 - **Tout ouvrir**, comme sur la page Paquets (même scène d'ouverture), avec le nombre de paquets disponibles ; pendant l'ouverture, le bouton rouvre la scène.
