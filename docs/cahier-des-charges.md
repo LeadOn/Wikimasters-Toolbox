@@ -13,7 +13,7 @@ Toute l'implémentation est originale : aucune ligne n'est reprise d'une autre e
 | Nom | **WikiMasters Toolbox** |
 | Interface | Intégrée au site : entrée « Toolbox » dans le menu de wiki-masters.com, badges et boutons dans les pages, popup d'extension pour les actions rapides |
 | Données partagées | Aucun serveur pour l'instant : tout reste dans le navigateur ; le partage passe par des **codes** à copier-coller (profils d'intérêts, familles) |
-| Ouverture automatique des paquets sans clic | **Exclue** (comportement de bot, risque pour le compte). « Tout ouvrir » reste déclenché par un clic, avec confirmation |
+| Ouverture automatique des paquets sans clic | **Exclue** (comportement de bot, risque pour le compte). « Tout ouvrir » démarre au clic explicite, sans confirmation. Si le site exige une vérification humaine, le bouton officiel « Ouvrir » l'affiche et le joueur la résout lui-même. |
 | Moteur de tri | Un seul moteur (`core/`), partagé par l'extension, les scripts Node et les tests |
 | Distribution | `.zip` installé en mode développeur d'abord, stores ensuite |
 | Langue | Interface en français ou en anglais selon la langue du navigateur (première langue prise en charge de sa liste, anglais à défaut), sans réglage. Noms d'étiquettes (thèmes, `Doublon`, `Pour : …`) jamais traduits : ce sont des données du compte. Scripts Node et documentation en français |
@@ -114,7 +114,7 @@ Remplacent les règles codées en dur pour chaque ami.
 |---|---|---|
 | K1 | Récapitulatif après un paquet : cartes, nouveautés, doublons, prix du marché, valeur totale | P1 |
 | K2 | Statistiques de tirage : répartition des raretés, réinitialisables | P2 |
-| K3 | « Tout ouvrir » : ouvre tous les paquets disponibles, sur clic + confirmation, cartes révélées paquet après paquet dans une scène (réductible, arrêt après le paquet en cours), en respectant le délai du site entre deux paquets (429 « trop rapide » : attente puis même paquet redemandé) ; s'arrête à toute autre erreur et à la vérification anti-robot, laissée au joueur | P2 |
+| K3 | « Tout ouvrir » : ouvre tous les paquets disponibles sur clic explicite, sans confirmation ; cartes révélées paquet après paquet dans une scène (réductible, arrêt après le paquet en cours), en respectant le délai du site entre deux paquets (429 « trop rapide » : attente puis même paquet redemandé). À la vérification anti-robot, l'ouverture groupée s'arrête et le bouton officiel « Ouvrir » affiche le contrôle, laissé au joueur ; toute autre erreur arrête l'ouverture. Le compteur des paquets restants est synchronisé avec la réponse du site. | P2 |
 | K4 | Étiquettes et favori de chaque carte tirée en un clic, à côté de la carte pendant la révélation et dans le récapitulatif | P2 |
 | K5 | Suspense à la révélation, plus long pour une carte plus rare (option) | P3 |
 | K7 | Roulette façon ouverture de caisse pour la dernière carte d'un paquet, à la place du suspense (option) | P3 |

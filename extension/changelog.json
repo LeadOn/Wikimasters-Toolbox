@@ -75,6 +75,30 @@
               "name": "0xEBO",
               "for": "code"
             }
+                    ]
+        },
+        {
+          "area": "packs",
+          "feature": "openAll",
+          "fr": "Sur la page Paquets, « Tout ouvrir » commence dès le premier clic, sans confirmation supplémentaire.",
+          "en": "On the Packs page, \"Open all\" starts on the first click, without an extra confirmation.",
+          "credits": [
+            {
+              "name": "0xEBO",
+              "for": "code"
+            }
+          ]
+        },
+        {
+          "area": "packs",
+          "feature": "openAll",
+          "fr": "Le compteur de paquets disponibles se met à jour après « Tout ouvrir ». Si le site demande une vérification anti-robot, la page Paquets affiche son contrôle pour que vous le validiez vous-même.",
+          "en": "The available-pack count updates after \"Open all\". If the site asks for a bot check, the Packs page displays it for you to complete yourself.",
+          "credits": [
+            {
+              "name": "0xEBO",
+              "for": "code"
+            }
           ]
         }
       ]

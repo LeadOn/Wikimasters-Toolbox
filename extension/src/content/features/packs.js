@@ -1,4 +1,4 @@
-// Paquets : récapitulatif, statistiques de tirage et « Tout ouvrir » (sur clic, après confirmation).
+// Paquets : récapitulatif, statistiques de tirage et « Tout ouvrir » (démarre au clic explicite).
 import {site} from "../api/site";
 import {restIn} from "../api/supabase";
 import {withLock} from "../lib/locks";
@@ -248,8 +248,8 @@ async function openPackPolitely() {
   }
 }
 
-// Ouvre tous les paquets disponibles, un par un, et s'arrête à la première erreur
-// (dont une vérification anti-robot demandée par le site, à faire par le joueur).
+// Ouvre les paquets disponibles, un par un. En cas de vérification anti-robot, signale le transfert
+// au bouton officiel de la page Paquets ; le joueur reste seul responsable de la vérification.
 export async function openAllPacks() {
   return withLock("packs", async () => {
     const remaining = packsStatus.get().remaining;
@@ -260,6 +260,7 @@ export async function openAllPacks() {
     const seen = new Set(wasOwned);
     const all = [];
     let packs = 0;
+    let humanCheck = false;
     openedByAll = new Set();
     try {
       for (let guard = 0; guard < 100 && !openAllState.get().stopping; guard++) {
@@ -285,14 +286,9 @@ export async function openAllPacks() {
     } catch (e) {
       // Message du site s'il en donne un (limite quotidienne, plus de paquet…)
       const reason = e.data?.error || e.message;
+      humanCheck = e instanceof HumanCheckError;
       openAllState.set({
-        error:
-          e instanceof HumanCheckError
-            ? L(
-                `Arrêt après ${packs} paquet(s) : WikiMasters demande une vérification anti-robot. Ouvrez le paquet suivant avec le bouton « Ouvrir » du site, qui l'affiche, puis relancez « Tout ouvrir ».`,
-                `Stopped after ${packs} pack(s): WikiMasters is asking for a bot check. Open the next pack with the site's "Ouvrir" button, which shows it, then run "Open all" again.`,
-              )
-            : L(`Arrêt après ${packs} paquet(s) : ${reason}`, `Stopped after ${packs} pack(s): ${reason}`),
+        error: humanCheck ? null : L(`Arrêt après ${packs} paquet(s) : ${reason}`, `Stopped after ${packs} pack(s): ${reason}`),
       });
     } finally {
       openAllState.set({running: false, stopping: false});
@@ -303,7 +299,7 @@ export async function openAllPacks() {
         handleOpened(all, {packs, wasOwned});
       }
     }
-    return {packs, cards: all.length};
+    return {packs, cards: all.length, humanCheck};
   });
 }
 

@@ -189,7 +189,7 @@ joueur ──clic──▶ ui/ ──▶ features/ ──▶ api/ (http.js) ─�
 
 ### Intégration aux pages du site
 
-`features/site-dom.js` regroupe **tous** les sélecteurs du site. Une boucle, déclenchée par les changements de la page et des données, place les badges sur les cartes, le bouton « Tout ouvrir », les entrées du menu (« Toolbox », « Stonks », « Sniper ») et les blocs intégrés (`ui/islands/`). Chaque étape est isolée : si le site change et qu'un élément n'est plus trouvé, seule cette étape cesse de fonctionner, sans erreur visible. Un bloc se place par rapport à l'imbrication de la page (`sectionOf`), jamais par rapport aux classes Tailwind du site, qui changent souvent.
+`features/site-dom.js` regroupe **tous** les sélecteurs du site. Une boucle, déclenchée par les changements de la page et des données, place les badges sur les cartes, le bouton « Tout ouvrir », les entrées du menu (« Toolbox », « Stonks », « Sniper ») et les blocs intégrés (`ui/islands/`). Après une ouverture groupée, elle synchronise aussi le compteur de paquets restants avec la réponse du site. Chaque étape est isolée : si le site change et qu'un élément n'est plus trouvé, seule cette étape cesse de fonctionner, sans erreur visible. Un bloc se place par rapport à l'imbrication de la page (`sectionOf`), jamais par rapport aux classes Tailwind du site, qui changent souvent.
 
 **Nouvel affichage des cartes.** `site-dom.js` reconnaît les parties d'une carte du site (texture de rareté, zone image, zone texte, badge, étiquettes, attaque et défense) et leur pose des repères `data-wmt-*` ; `site.css` ne cible que ces repères. React ne touche pas à ces attributs, et la boucle les repose si le site reconstruit une carte. Si la structure n'est plus reconnue, la carte garde l'affichage du site. Les tailles sont relatives à la carte (unités `cqw`) : le même style sert en grille et dans la fenêtre d'une carte.
 
@@ -261,8 +261,8 @@ La publication sur le Chrome Web Store et Firefox Add-ons est décrite dans [sto
 
 ## Conventions
 
-- **Aucune écriture sans clic explicite** du joueur ; confirmation pour les ventes, enchères, défausses, retri complet et « Tout ouvrir ».
-- **Pas d'ouverture automatique de paquets**, ni de comportement qui imite un joueur ou contourne une vérification du site.
+- **Aucune écriture sans clic explicite** du joueur ; confirmation pour les ventes, enchères, défausses et retri complet. « Tout ouvrir » démarre au clic, sans confirmation.
+- **Pas d'ouverture automatique de paquets**, ni de comportement qui imite un joueur ou contourne une vérification du site. Si le site demande une vérification pendant « Tout ouvrir », le bouton officiel affiche le contrôle et le joueur le valide lui-même.
 - **Un changement du moteur se fait dans `core/`** et se vérifie avec `npm test` et `npm run eval`.
 - **Pagination stable** : toute lecture paginée est triée sur une clé unique et dédoublonnée, sinon une ligne peut apparaître sur deux pages et une autre disparaître.
 - **Sélecteurs du site** : uniquement dans `features/site-dom.js`.

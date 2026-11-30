@@ -1,15 +1,15 @@
 // Racine de l'interface : panneau Toolbox, dialogues (confirmation, mise aux enchères), notifications,
-// encart de valeur des échanges et confirmation de « Tout ouvrir ».
+// encart de valeur des échanges et scène de « Tout ouvrir ».
 import {useState, useEffect} from "preact/hooks";
 import {useStore, createStore} from "../lib/store";
-import {on} from "../lib/bus";
+import {on, emit} from "../lib/bus";
 import {readSession} from "../lib/session";
 import {isOn, settings} from "../state/settings";
 import {priceOf, priceVersion, loadPrices} from "../state/prices";
-import {openAllPacks, openAllState, packsStatus} from "../features/packs";
+import {openAllPacks, openAllState} from "../features/packs";
 import {activeTrades} from "../features/trades";
 import {planSort, sortState} from "../features/sorter";
-import {toasts, dismissToast, dialog, closeDialog, toast, confirmAction, errorMessage} from "./feedback";
+import {toasts, dismissToast, dialog, closeDialog, toast, errorMessage} from "./feedback";
 import {Icon, Mark, fmt, plural} from "./components";
 import {SortTab} from "./tabs/SortTab";
 import {ProfilesTab} from "./tabs/ProfilesTab";
@@ -191,21 +191,20 @@ export function App() {
     const offs = [
       on("route", setPath),
       on("open-panel", ({tab} = {}) => openPanel(tab)),
-      on("confirm-open-all", async () => {
+      on("open-all", async () => {
         // Ouverture en cours : le bouton rouvre sa scène
         if (openAllState.get().running) return showOpenAllStage();
-        const remaining = packsStatus.get().remaining;
-        const ok = await confirmAction({
-          title: L("Ouvrir tous les paquets ?", "Open all packs?"),
-          body: `${remaining != null ? `${plural(remaining, L("paquet disponible", "pack available"), L("paquets disponibles", "packs available"))}. ` : ""}${L("Ils seront ouverts l'un après l'autre (quelques secondes par paquet, le rythme du site) et leurs cartes révélées au fur et à mesure. Cette action consomme vos paquets.", "They will be opened one after another (a few seconds per pack, the site's pace) and their cards revealed as they come. This uses up your packs.")}`,
-          confirm: L("Tout ouvrir", "Open all"),
-        });
-        if (!ok) return;
         // La scène attend le premier paquet de cette ouverture (rien de la précédente)
         openAllState.set({batches: [], opened: 0, error: null});
         showOpenAllStage();
         try {
           const r = await openAllPacks();
+          if (r.humanCheck) {
+            // L'UI du site affiche la vérification après son bouton officiel. Le joueur la résout lui-même.
+            openAllStage.set({open: false});
+            emit("open-pack-human-check", {});
+            return;
+          }
           // Scène ouverte : l'erreur y est affichée
           const shown = openAllStage.get().open;
           if (openAllState.get().error) !shown && toast(openAllState.get().error, {type: "error", duration: 10000});
