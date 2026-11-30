@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const {loadExtensionModule, response, fakeJwt, sessionCookie} = require("./helpers/extension");
 const core = require("../core");
 
-function fakeBrowser() {
+function fakeBrowser(stored = {}) {
   // Un seul « onglet » par test : sans navigator.locks, il est meneur tout de suite (Node garderait
   // le verrou du test précédent, comme un autre onglet resté ouvert)
   Object.defineProperty(globalThis.navigator, "locks", {value: undefined, configurable: true});
@@ -17,7 +17,7 @@ function fakeBrowser() {
   globalThis.dispatchEvent = target.dispatchEvent.bind(target);
   const exp = Math.floor(Date.now() / 1000) + 3600;
   globalThis.document = {addEventListener() {}, visibilityState: "visible", cookie: sessionCookie({userId: "me", token: fakeJwt({sub: "me", exp}), expiresAt: exp})};
-  const data = {};
+  const data = structuredClone(stored);
   globalThis.chrome = {
     runtime: {id: "test"},
     storage: {
@@ -29,6 +29,7 @@ function fakeBrowser() {
       onChanged: {addListener() {}, removeListener() {}},
     },
   };
+  return data;
 }
 
 const history = () => {
@@ -43,12 +44,16 @@ const COPIES = [
   {id: "u4", card_id: "c2", count: 1, snapshot_rarity: "C", cards: {id: "c2", rarity: "C", wikipedia_title: "C2"}},
 ];
 
-function load({reply} = {}) {
-  fakeBrowser();
+function load({reply, stored} = {}) {
+  const data = fakeBrowser(stored);
   const reads = [];
+  const collectionReads = [];
   globalThis.fetch = async (url) => {
     url = String(url);
-    if (url.includes("/user_cards?")) return response(200, url.includes("offset=0") ? COPIES : []);
+    if (url.includes("/user_cards?")) {
+      collectionReads.push(url);
+      return response(200, url.includes("offset=0") ? COPIES : []);
+    }
     const m = /\/api\/marketplace\/cards\/([^/]+)\/price-history$/.exec(url);
     if (m) {
       reads.push(m[1]);
@@ -64,7 +69,7 @@ function load({reply} = {}) {
   });
   // Intervalle de la voie lente raccourci pour les tests
   mods.prices.SLOW_SPEEDS.normal.gap = 5;
-  return {...mods, reads};
+  return {...mods, reads, collectionReads, data};
 }
 const until = async (check, ms = 3000) => {
   const end = Date.now() + ms;
@@ -216,4 +221,42 @@ test("indexation sur les deux routes de l'onglet Marché : /sales résout les ca
   assert.ok(!historyCalls.includes("c"), "une carte à < 5 ventes lue par /sales n'appelle pas price-history");
   assert.equal(mods.prices.entryOf("r").partial, undefined, "l'entrée partielle de r a été complétée");
   assert.equal(mods.prices.priceInfo("c", "C").price, 4);
+});
+
+test("indexation : liste des cartes lue une fois (champs utiles seulement), enregistrée et reprise au rechargement", async () => {
+  const m = load();
+  await Promise.all([m.settings.settings.ready, m.prices.ready]);
+  m.settings.settings.set({features: {...m.settings.settings.get().features, priceIndex: true}});
+  m.index.startPriceIndex();
+  await until(() => m.reads.length >= 4);
+  assert.equal(m.collectionReads.length, 1, "une seule page de la collection");
+  assert.match(decodeURIComponent(m.collectionReads[0]), /select=id,card_id,count,snapshot_rarity,cards\(rarity\)&/, "sans les champs d'affichage des cartes");
+  await until(() => m.data.priceIndexList, 3000);
+  const saved = m.data.priceIndexList;
+  assert.equal(saved.user, "me");
+  assert.deepEqual(saved.cards, [["l", "L", 1], ["r", "R", 1], ["c", "C", 3], ["c2", "C", 1]]);
+
+  // Rechargement de la page : la liste enregistrée est reprise, la collection n'est pas relue
+  const again = load({stored: {priceIndexList: saved}});
+  await Promise.all([again.settings.settings.ready, again.prices.ready]);
+  again.settings.settings.set({features: {...again.settings.settings.get().features, priceIndex: true}});
+  again.index.startPriceIndex();
+  await until(() => again.reads.length >= 4);
+  assert.deepEqual(again.reads, ["l", "r", "c", "c2"]);
+  assert.equal(again.collectionReads.length, 0, "aucune lecture de la collection au chargement");
+});
+
+test("indexation : liste enregistrée trop ancienne ou d'un autre joueur → collection relue", async () => {
+  for (const stale of [
+    {user: "me", at: Date.now() - 49 * 3600e3, cards: [["x", "C", 1]]},
+    {user: "autre", at: Date.now(), cards: [["x", "C", 1]]},
+  ]) {
+    const m = load({stored: {priceIndexList: stale}});
+    await Promise.all([m.settings.settings.ready, m.prices.ready]);
+    m.settings.settings.set({features: {...m.settings.settings.get().features, priceIndex: true}});
+    m.index.startPriceIndex();
+    await until(() => m.reads.length >= 4);
+    assert.deepEqual(m.reads, ["l", "r", "c", "c2"], "la liste enregistrée n'est pas utilisée");
+    assert.equal(m.collectionReads.length, 1);
+  }
 });
