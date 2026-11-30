@@ -217,7 +217,11 @@ exemplaires de raretés différentes coûtent une seule requête.
 
 **Où.** Dans l'onglet meneur (§ 5), tant qu'un onglet de wiki-masters.com est ouvert (pas de service
 worker qui interroge le site). L'état est enregistré (`price-index` dans `chrome.storage.local`) :
-l'indexation reprend où elle s'était arrêtée, après un rechargement comme le lendemain.
+l'indexation reprend où elle s'était arrêtée, après un rechargement comme le lendemain. La liste des
+cartes à indexer (carte, rareté la plus haute, nombre d'exemplaires) est enregistrée elle aussi
+(`priceIndexList`) : un chargement de page ne relit pas la collection. Elle est relue au plus toutes
+les 48 h, par une lecture de `user_cards` réduite à ces champs, et complétée en direct par les cartes
+tirées.
 
 **Réglages.**
 - `priceIndex` : « Indexer les prix de ma collection », désactivé pour une nouvelle installation

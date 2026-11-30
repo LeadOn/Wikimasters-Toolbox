@@ -7,18 +7,27 @@
 // Ordre : les cartes jamais lues (de la plus rare à la plus commune, doublons d'abord), puis celles à
 // relire selon la cadence de core/prices.js (indexDueAt), la plus en retard d'abord. Une carte lue
 // par l'affichage ou vue dans l'onglet Marché du site compte : même cache.
+//
+// Liste des cartes à indexer : enregistrée (LIST_KEY) et reprise au chargement de la page, relue
+// seulement quand elle a plus de REFRESH (par une lecture réduite aux champs utiles) ; les cartes
+// tirées s'y ajoutent au fil des paquets.
 import { createStore } from "../lib/store";
 import { electLeader } from "../lib/locks";
 import { on, emit } from "../lib/bus";
+import { load, save } from "../lib/storage";
+import { readSession } from "../lib/session";
 import { settings, isOn, normalizeIndexRarities } from "./settings";
-import { loadMyCollection } from "./collection";
+import { loadOwnedCards } from "./collection";
 import { entryOf, isQueued, setIndexSource, slowStoppedBy, priceSource, priceVersion, ready as pricesReady } from "./prices";
 import { indexDueAt, RARITY_RANK, rarityRank } from "../../../../core/prices";
 
-// Liste des cartes de la collection relue toutes les 30 min (cartes défaussées, vendues, échangées)
-const REFRESH = 30 * 60 * 1000;
+// Liste des cartes de la collection relue toutes les 48 h (cartes défaussées, vendues, échangées) ;
+// une carte partie entre-temps coûte au plus une lecture de prix inutile
+const REFRESH = 48 * 60 * 60 * 1000;
 // Une lecture en échec est retentée après 5 min (comme dans state/prices.js)
 const ERROR_RETRY = 5 * 60 * 1000;
+// {user, at, cards: [[id, rarity, copies], …]}
+const LIST_KEY = "priceIndexList";
 
 // leader : cet onglet indexe ; total : cartes distinctes de la collection ; error : lecture de la collection impossible
 export const indexState = createStore({ leader: false, total: null, error: null });
@@ -26,24 +35,50 @@ export const indexState = createStore({ leader: false, total: null, error: null 
 let cards = null; // [{id, rarity: la plus haute possédée, copies}], de la plus rare à la plus commune
 let listAt = 0;
 let loading = null;
+let restored = false;
 
 const byValue = (a, b) => rarityRank(b.rarity) - rarityRank(a.rarity) || b.copies - a.copies;
 
+function setList(list, at) {
+  cards = list.sort(byValue);
+  listAt = at;
+  indexState.set({ total: cards.length, error: null });
+  // Liste prête : la file reprend tout de suite (elle attendait faute de carte à proposer)
+  apply();
+}
+
+// Liste enregistrée par un chargement précédent, pour le même joueur et encore récente
+async function restoreList() {
+  restored = true;
+  const user = readSession()?.userId;
+  const saved = await load(LIST_KEY, null);
+  if (!user || saved?.user !== user || !Array.isArray(saved.cards) || !(Date.now() - saved.at < REFRESH)) return false;
+  setList(saved.cards.map(([id, rarity, copies]) => ({ id, rarity, copies })), saved.at);
+  return true;
+}
+
+let saveTimer = null;
+function saveList() {
+  clearTimeout(saveTimer);
+  const user = readSession()?.userId;
+  if (!user || !cards) return;
+  // Regroupé : « Tout ouvrir » ajoute des cartes paquet après paquet
+  saveTimer = setTimeout(() => save(LIST_KEY, { user, at: listAt, cards: cards.map((c) => [c.id, c.rarity, c.copies]) }).catch(() => {}), 2000);
+}
+
 function refreshList() {
-  loading ||= loadMyCollection()
-    .then((copies) => {
-      const byCard = new Map();
-      for (const c of copies) {
-        const e = byCard.get(c.card_id) || byCard.set(c.card_id, { id: c.card_id, rarity: c.rarity, copies: 0 }).get(c.card_id);
-        if (rarityRank(c.rarity) > rarityRank(e.rarity)) e.rarity = c.rarity;
-        e.copies += c.count;
-      }
-      cards = [...byCard.values()].sort(byValue);
-      listAt = Date.now();
-      indexState.set({ total: cards.length, error: null });
-      // Liste prête : la file reprend tout de suite (elle attendait faute de carte à proposer)
-      apply();
-    })
+  loading ||= (async () => {
+    if (!restored && (await restoreList())) return;
+    const copies = await loadOwnedCards();
+    const byCard = new Map();
+    for (const c of copies) {
+      const e = byCard.get(c.card_id) || byCard.set(c.card_id, { id: c.card_id, rarity: c.rarity, copies: 0 }).get(c.card_id);
+      if (rarityRank(c.rarity) > rarityRank(e.rarity)) e.rarity = c.rarity;
+      e.copies += c.count;
+    }
+    setList([...byCard.values()], Date.now());
+    saveList();
+  })()
     .catch((e) => {
       // Nouvel essai dans 5 min
       listAt = Date.now() - REFRESH + ERROR_RETRY;
@@ -150,6 +185,7 @@ export function startPriceIndex() {
     for (const c of data?.cards || []) if (c?.id && !known.has(c.id)) cards.push({ id: c.id, rarity: c.rarity, copies: 1 });
     cards.sort(byValue);
     indexState.set({ total: cards.length });
+    saveList();
   });
   // Vérification anti-robot demandée par le site : l'indexation est désactivée, le joueur la réactive
   // lui-même (une simple pause temporaire 403 reprend d'elle-même après 1 min)

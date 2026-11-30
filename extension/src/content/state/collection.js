@@ -63,6 +63,23 @@ export async function loadMyCollection({withSummary = false, force = false, onPr
   }
 }
 
+// Exemplaires réduits à la carte, à la rareté et au nombre ([{card_id, rarity, count}]), pour
+// l'indexation des prix : la collection en mémoire si elle est fraîche, sinon une lecture limitée à
+// ces champs (bien plus légère que celle de loadMyCollection, qui porte de quoi afficher les cartes).
+export async function loadOwnedCards() {
+  const brief = (c) => ({card_id: c.card_id, rarity: c.rarity, count: c.count});
+  if (cache && Date.now() - cache.at < MAX_AGE) return cache.copies.map(brief);
+  const gen = generation;
+  const rows = await fetchAll("user_cards?select=id,card_id,count,snapshot_rarity,cards(rarity)&order=obtained_at.desc,id.asc", {key: "id"});
+  const copies = rows.filter((r) => r.cards).map((r) => ({card_id: r.card_id, rarity: r.snapshot_rarity || r.cards.rarity, count: Math.max(1, Number(r.count) || 1)}));
+  if (gen === generation) {
+    const ids = new Set(copies.map((c) => c.card_id));
+    owned.set({ids, loadedAt: Date.now()});
+    save("ownedCardIds", {ids: [...ids], at: Date.now()}).catch(() => {});
+  }
+  return copies;
+}
+
 export function invalidateCollection() {
   generation++;
   cache = null;
