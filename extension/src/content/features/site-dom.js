@@ -13,7 +13,7 @@ import {owned} from "../state/collection";
 import {priceOf, priceInfo, uncertainNote, requestPrice, priceVersion} from "../state/prices";
 import {tradeFilter, tradeSide, resetTradeFilter, isActive} from "./trade-filter";
 import {wikiImage} from "./wiki-images";
-import {recapState, openAllState, markRevealed, pullStats, collectionRarity, refreshCollectionRarity} from "./packs";
+import {recapState, openAllState, packsStatus, markRevealed, pullStats, collectionRarity, refreshCollectionRarity} from "./packs";
 import {placeBlocks, clearBlocks} from "./pack-dock";
 import {pulledTags, noteStarred, setStarProxy} from "./quick-tags";
 import {suspense, startSuspense, releaseSuspense, endSuspense, holdsLegendarySound, reducedMotion, ENTER} from "./suspense";
@@ -35,6 +35,7 @@ import {StonksPage} from "../ui/islands/StonksPage";
 import {RevealSide} from "../ui/islands/RevealSide";
 import {SuspenseLadder} from "../ui/islands/Suspense";
 import {readSession} from "../lib/session";
+import {toast} from "../ui/feedback";
 import {themeMemo, tagColor, otherTheme} from "../state/themes";
 import {iconSvg, markSvg, markOutlineSvg, stonksOutlineSvg} from "../../shared/brand.mjs";
 import {L, LOCALE} from "../../shared/i18n";
@@ -510,7 +511,7 @@ function ensureOpenAllButton() {
     btn.title = L("WikiMasters Toolbox : ouvre tous les paquets disponibles l'un après l'autre et révèle leurs cartes au fur et à mesure", "WikiMasters Toolbox: opens all available packs one after another and reveals their cards as they come");
     btn.addEventListener("click", (e) => {
       e.preventDefault();
-      emit("confirm-open-all", {});
+      emit("open-all", {});
     });
     open.insertAdjacentElement("afterend", btn);
   }
@@ -558,6 +559,27 @@ export async function openNextPack() {
   throw new Error(L("Le bouton « Ouvrir » du site n'est pas disponible : ouvrez le paquet depuis la page.", 'The site\'s "Ouvrir" button is not available: open the pack from the page.'));
 }
 
+// Après que l'ouverture groupée reçoit une demande de vérification, passe par le vrai bouton du
+// site. Cela lui laisse afficher sa propre vérification ; aucune vérification n'est résolue ici.
+async function openSitePackForHumanCheck() {
+  if (!currentPath().startsWith("/pulls")) {
+    const link = [...document.querySelectorAll('a[href="/pulls"]')].find((a) => !a.classList.contains("wmt-nav-link"));
+    if (!link) return false;
+    link.click();
+    for (let waited = 0; waited < 12000 && !currentPath().startsWith("/pulls"); waited += 100) await sleep(100);
+  }
+  if (!currentPath().startsWith("/pulls")) return false;
+  for (let waited = 0; waited < 12000; waited += 100) {
+    const button = findButton((t) => t === "Ouvrir");
+    if (button && !button.disabled) {
+      button.click();
+      return true;
+    }
+    await sleep(100);
+  }
+  return false;
+}
+
 // Élément de l'écran d'accueil sous lequel on s'insère : le compteur de paquets qui suit « Ouvrir »
 function homeAnchor() {
   const open = findButton((t) => SEL.openButtonText.test(t));
@@ -565,6 +587,40 @@ function homeAnchor() {
   let anchor = open.nextElementSibling;
   while (anchor?.classList.contains("wmt-open-all")) anchor = anchor.nextElementSibling;
   return anchor || open;
+}
+
+// L'ouverture groupée utilise l'API directement : le compteur React du site ne reçoit donc pas
+// ses réponses. Le compteur affiché juste après « Ouvrir » est synchronisé depuis packs_remaining.
+function syncSitePackCount() {
+  const remaining = packsStatus.get().remaining;
+  if (!currentPath().startsWith("/pulls") || remaining == null) return;
+  const open = findButton((t) => SEL.openButtonText.test(t));
+  const main = document.querySelector(SEL.main);
+  const near = homeAnchor() || open?.parentElement;
+  const scopes = [near?.parentElement, near, main].filter(Boolean);
+  const pattern = /^\s*(\d+)(\s*\/\s*)(\d+)(?:\s*(?:packs?|paquets?)(?:\s+(?:available|disponibles?))?)?\s*$/i;
+  for (const scope of scopes) {
+    const candidates = [scope, ...scope.querySelectorAll("*")]
+      .filter((el) => pattern.test(el.textContent || ""))
+      .sort((a, b) => a.querySelectorAll("*").length - b.querySelectorAll("*").length);
+    const counter = candidates[0];
+    if (!counter) continue;
+    const nodes = document.createTreeWalker(counter, NodeFilter.SHOW_TEXT);
+    let firstNumber = null;
+    while (nodes.nextNode()) {
+      const node = nodes.currentNode;
+      const match = pattern.exec(node.nodeValue);
+      if (match) {
+        node.nodeValue = node.nodeValue.replace(/^(\s*)\d+/, `$1${remaining}`);
+        return;
+      }
+      if (!firstNumber && node.nodeValue.trim() === String(Number(pattern.exec(counter.textContent.trim())?.[1]))) firstNumber = node;
+    }
+    if (firstNumber) {
+      firstNumber.nodeValue = firstNumber.nodeValue.replace(/\d+/, String(remaining));
+      return;
+    }
+  }
 }
 
 // Écran de révélation : bloc du compteur « Carte n / N », de la carte, des flèches et du bouton du bas
@@ -1076,6 +1132,7 @@ function run() {
   attempt("menu", ensureNavEntry);
   attempt("bouton Tout ouvrir", ensureOpenAllButton);
   attempt("page Paquets", ensurePullsWidgets);
+  attempt("compteur de paquets", syncSitePackCount);
   attempt("barre de la collection", ensureCollectionBar);
   attempt("ordre de la collection", applyCollectionOrder);
   attempt("fiche d'une carte", ensureCardInsight);
@@ -1103,6 +1160,14 @@ export function startSiteDom() {
   style.id = "wmt-site-style";
   style.textContent = fontFaces() + siteCss;
   (document.head || document.documentElement).append(style);
+  on("open-pack-human-check", async () => {
+    try {
+      if (await openSitePackForHumanCheck()) return;
+    } catch (e) {
+      console.warn("[WikiMasters Toolbox] vérification humaine des paquets", e);
+    }
+    toast(L("La page Paquets n'a pas pu ouvrir le paquet pour afficher la vérification. Ouvrez un paquet depuis le site, puis faites la vérification vous-même.", "The Packs page could not open a pack to show the check. Open a pack from the site, then complete the check yourself."), {type: "error", duration: 10000});
+  });
   const bump = () => {
     version++;
     schedule();
@@ -1113,6 +1178,7 @@ export function startSiteDom() {
   news.subscribe(bump);
   owned.subscribe(bump);
   auctionVersion.subscribe(bump);
+  packsStatus.subscribe(bump);
   // Les pastilles « bonne affaire » dépendent du temps restant
   setInterval(() => currentPath().startsWith("/marketplace") && bump(), 60000);
   recapState.subscribe(schedule);

@@ -132,7 +132,7 @@ if (!window.__wmtContent) {
         return;
       }
       if (msg?.type === "open-all") {
-        emit("confirm-open-all", {});
+        emit("open-all", {});
         reply({ok: true});
       }
     });
