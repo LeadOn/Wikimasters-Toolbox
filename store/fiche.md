@@ -66,12 +66,19 @@ FILTRES DE TOUTE LA COLLECTION
 PRIX ET MARCHÉ
 • Prix du marché de chaque carte dans sa rareté : prix moyen de la semaine (comme dans l'onglet Marché de la fiche du site), fourchette sur 4 semaines, variation et nombre de ventes au survol, « ≈ » quand la carte s'est trop peu vendue.
 • Indexation en arrière-plan des prix de votre collection (en option dans l'onglet Prix), avec choix des raretés à indexer, suivi par rareté et quota de lectures réglable dans les paramètres. L'indexation des prix est extrêmement lente à cause des limitations imposées par le développeur du site depuis la dernière mise à jour, et aucun contournement n'est trouvé à date.
+• Export et import des prix dans un fichier : reprenez vos prix sur un autre appareil ou navigateur sans refaire l'indexation. Seuls les prix plus récents que les vôtres sont repris, après un résumé.
 • Sur la page d'une enchère : écart entre la mise et le prix du marché, et un avertissement si vous misez déjà sur une autre enchère de la même carte.
 • « Prochaines enchères de cette carte » : toutes les enchères en cours de la carte, avec la mise, le prix du marché et le temps restant.
 • Le titre de l'onglet d'une enchère affiche le temps restant et si vous êtes en tête (✓) ou surenchéri (✗), et clignote quand quelqu'un surenchérit : surveillez l'enchère depuis un autre onglet.
 • Pastilles « bonne affaire » et « trop cher » sur le marché.
 • Valeur de votre collection et vos cartes les plus chères.
 • Suivi de vos enchères, surenchère en un clic à la mise minimum du site (avec confirmation), alerte avant la fin.
+
+SNIPER : LES ENCHÈRES SOUS LE PRIX DU MARCHÉ
+• Une page « Sniper » dans le menu du site : les enchères du marché dont la mise minimale est sous le prix du marché de la carte, avec la remise et le temps restant.
+• Filtres par rareté et par remise minimale, tri comme sur le marché, page suivante à la demande.
+• Les prix se lisent au fil de la page, les cartes les moins chères de leur rareté d'abord ; un prix lu reste connu pour vos prochaines visites.
+• Lecture seule : chaque enchère s'ouvre sur sa page du site, où vous misez vous-même.
 
 STONKS : VOTRE HISTORIQUE DE TRADING
 • Une page « Stonks » dans le menu du site : vos achats et ventes aux enchères, par jour, semaine ou mois.
@@ -83,7 +90,8 @@ STONKS : VOTRE HISTORIQUE DE TRADING
 ÉCHANGES
 • Profils d'intérêts : décrivez ce que vous collectionnez, vos amis importent votre profil avec un code.
 • Sur le profil d'un ami : ses cartes qui vous intéressent, les vôtres qui l'intéressent, et une proposition équilibrée en prix du marché.
-• Dans la fenêtre « Échanger avec … » : filtres sur toute la collection de l'ami (ou la vôtre), et pas seulement la page affichée : prix, nom, thème, rareté, cartes que vous n'avez pas, hors favoris, doublons. Les cartes trouvées s'ajoutent à l'offre en un clic.
+• Cartes à proposer au choix (celles du profil de l'ami, vos doublons ou toutes celles qui lui manquent) ; « Préparer l'échange » les retrouve dans la fenêtre d'échange du site, avec un bouton Ajouter.
+• Dans la fenêtre « Échanger avec … » : filtres sur toute la collection de l'ami (ou la vôtre), et pas seulement la page affichée : prix, nom, thème, rareté, cartes que vous n'avez pas, hors favoris, doublons. Les cartes s'affichent sans attendre les prix, lus seulement pour un filtre de prix ou sur demande. Les cartes trouvées s'ajoutent à l'offre en un clic ; celles que l'ami a mises en favori sont signalées.
 • Bilan de l'offre en cours de composition : valeur au prix du marché de ce que vous donnez, de ce que vous recevez, et la différence.
 • Valeur de chaque côté des échanges en cours.
 
@@ -96,7 +104,7 @@ PAQUETS
 • Vente ou défausse sur place, carte par carte ou en lot ; « Ouvrir le prochain » pour enchaîner.
 • Récapitulatif et taux de drop à placer à gauche, dessous ou à droite.
 • Taux de drop par rareté, depuis le début ou pour la seule journée.
-• « Tout ouvrir » : seulement sur votre clic, après confirmation. Les cartes de chaque paquet sont distribuées face cachée puis retournées une à une (animation désactivable dans les réglages), avec leur prix du marché, la valeur cumulée et vos meilleures cartes à la fin. « Arrêter » termine le paquet en cours. Aucune ouverture automatique.
+• « Tout ouvrir » : seulement sur votre clic. Les cartes de chaque paquet sont distribuées face cachée puis retournées une à une (animation désactivable dans les réglages), avec leur prix du marché, la valeur cumulée et vos meilleures cartes à la fin. « Arrêter » termine le paquet en cours, et le compteur de paquets du site suit les ouvertures. Si le site demande une vérification anti-robot, son bouton « Ouvrir » l'affiche et vous la faites vous-même. Aucune ouverture automatique.
 
 FAMILLES
 • Groupes de cartes à compléter, choisies une à une ou remplies par une recherche. Partageables par code.
@@ -164,12 +172,19 @@ FILTERS ACROSS YOUR WHOLE COLLECTION
 PRICES AND MARKET
 • Market price of each card in its rarity: the week's average price (same as in the Market tab of a card's page on the site), with 4-week range, weekly change and sales count on hover, "≈" when a card has sold too rarely.
 • Optional background indexing of your collection's prices (Prices tab), with choice of rarities to index, progress by rarity and a configurable read quota in the settings. Price indexing is extremely slow due to the limitations imposed by the site's developer since the last update, and no workaround has been found to date.
+• Export and import prices to a file: bring your prices to another device or browser without indexing again. Only prices newer than yours are taken, after a summary.
 • On an auction page: gap between the bid and the market price, and a warning when you already bid on another auction of the same card.
 • "Upcoming auctions for this card": every running auction of the card, with the bid, market price and time left.
 • An auction's tab title shows the time left and whether you lead (✓) or were outbid (✗), and flashes when someone outbids you: keep an eye on it from another tab.
 • "Good deal" and "overpriced" badges on the market.
 • Your collection's value and your most valuable cards.
 • Your auctions at a glance, one-click outbid at the site's minimum bid (with confirmation), alert before the end.
+
+SNIPER: AUCTIONS BELOW MARKET PRICE
+• A "Sniper" page in the site menu: market auctions whose minimum bid is below the card's market price, with the discount and time left.
+• Filters by rarity and minimum discount, sorting as on the market, next page on demand.
+• Prices are read as you browse, the cheapest cards for their rarity first; a price once read stays known for your next visits.
+• Read only: each auction opens on its page on the site, where you bid yourself.
 
 STONKS: YOUR TRADING HISTORY
 • A "Stonks" page in the site menu: your auction purchases and sales, by day, week or month.
@@ -181,7 +196,8 @@ STONKS: YOUR TRADING HISTORY
 TRADES
 • Interest profiles: describe what you collect, and friends import your profile with a code.
 • On a friend's profile: their cards you want, your cards they want, and a balanced offer at market prices.
-• In the "Échanger avec …" window: filters across your friend's whole collection (or yours), not just the page shown: price, name, theme, rarity, cards you don't have, non-favorites, duplicates. Matching cards are added to the offer in one click.
+• Cards to offer, your choice (those matching your friend's profile, your duplicates, or all those they're missing); "Prepare the trade" lists them in the site's trade window, with an Add button.
+• In the "Échanger avec …" window: filters across your friend's whole collection (or yours), not just the page shown: price, name, theme, rarity, cards you don't have, non-favorites, duplicates. Cards show up without waiting for prices, which are read only for a price filter or on request. Matching cards are added to the offer in one click; cards your friend has starred are flagged.
 • Summary of the offer you are building: market value of what you give, of what you get, and the difference.
 • Value of each side of your pending trades.
 
@@ -194,7 +210,7 @@ PACKS
 • Sell or discard in place, card by card or in bulk; "Open next" to keep going.
 • Place the recap and drop rates on the left, below or on the right.
 • Drop rates by rarity, overall or for today only.
-• "Open all": only on your click, after confirmation. Each pack's cards are dealt face down, then flipped one by one (animation can be turned off in the settings), with their market price, the running value and your best cards at the end. "Stop" finishes the current pack. Packs are never opened automatically.
+• "Open all": only on your click. Each pack's cards are dealt face down, then flipped one by one (animation can be turned off in the settings), with their market price, the running value and your best cards at the end. "Stop" finishes the current pack, and the site's pack counter follows the openings. If the site asks for a bot check, its "Ouvrir" button shows it and you complete it yourself. Packs are never opened automatically.
 
 FAMILIES
 • Sets of cards to complete, hand-picked or filled from a search. Shareable by code.

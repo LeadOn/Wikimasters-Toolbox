@@ -8,6 +8,61 @@ Une section par version, la plus récente en premier. Pour chaque version :
   partir de `extension/changelog.json`, qui alimente aussi l'onglet Nouveautés de l'extension.
 - Le Chrome Web Store n'a pas de champ de notes de version : rien à saisir.
 
+## 2.12.0
+
+### Note complète
+
+```
+v2.12.0 : page Sniper, « Tout ouvrir » sans confirmation, indexation sans relire la collection
+
+Marché
+- Page Sniper dans le menu du site (contribution de 0xEBO, PR 17, reprise
+  dans la PR 18) : enchères dont la mise minimale est sous le prix du marché
+  de la carte, avec la remise et le temps restant ; filtres par rareté et
+  remise, tri du site, page suivante sur demande. Une page du marché par
+  action ; prix par la file commune (lots de 5, moins chères de leur rareté
+  d'abord, enchères finissant dans moins de 30 s sautées, lectures d'une
+  liste quittée abandonnées). Page partagée avec Stonks (site-page.js).
+
+Paquets
+- « Tout ouvrir » démarre au clic, sans confirmation ; compteur « n / N »
+  du site remis à jour ; à une vérification anti-robot, le bouton « Ouvrir »
+  du site est déclenché une fois pour l'afficher, le joueur la fait lui-même.
+
+Prix
+- Indexation : la liste des cartes à indexer est gardée 48 h dans le
+  navigateur (PR 19) ; la collection n'est plus relue à chaque chargement.
+
+Tests (245), guide, README, AGENTS.md, fiches des stores et notes de
+version mis à jour.
+```
+
+### Firefox Add-ons : notes de version (anglais)
+
+```
+What's new in 2.12.0
+
+Market
+- New Sniper page in the site's menu: market auctions whose minimum bid is below the card's market price, with the discount and time left. Filter by rarity and discount, sort as on the market, then open the auction to bid. (Contributed by 0xEBO)
+
+Packs
+- On the Packs page, "Open all" starts on the first click, without an extra confirmation. (Contributed by 0xEBO)
+- The available-pack count updates after "Open all". If the site asks for a bot check, the Packs page displays it for you to complete yourself. (Contributed by 0xEBO)
+```
+
+### Firefox Add-ons : notes de version (français)
+
+```
+Nouveautés de la 2.12.0
+
+Marché
+- Nouvelle page Sniper dans le menu du site : les enchères du marché dont la mise minimale est sous le prix du marché de la carte, avec la remise et le temps restant. Filtrez par rareté et par remise, triez comme sur le marché, puis ouvrez l'enchère pour miser. (Contribution de 0xEBO)
+
+Paquets
+- Sur la page Paquets, « Tout ouvrir » commence dès le premier clic, sans confirmation supplémentaire. (Contribution de 0xEBO)
+- Le compteur de paquets disponibles se met à jour après « Tout ouvrir ». Si le site demande une vérification anti-robot, la page Paquets affiche son contrôle pour que vous le validiez vous-même. (Contribution de 0xEBO)
+```
+
 ## 2.9.0
 
 ### Note complète
