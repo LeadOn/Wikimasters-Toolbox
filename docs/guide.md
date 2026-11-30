@@ -169,6 +169,19 @@ L'entrée **Stonks** du menu du site (juste après *Marché* ; sur mobile, dans 
 
 *Actualiser* relit vos dernières opérations ; elles sont aussi relues à l'ouverture de la page quand l'affichage date de plus de 5 minutes.
 
+### Page Sniper
+
+L'entrée **Sniper** du menu du site (juste après *Stonks*) ouvre, à la place du contenu de la page, les **enchères du marché dont la mise minimale est sous le prix du marché** de la carte, dans sa rareté (l'adresse se termine par `#sniper`, comme pour Stonks). Cette page ne fait que lire : *Voir* ouvre la page de l'enchère, où vous misez vous-même.
+
+- **Remise** : écart entre le prix du marché et la mise minimale que vous auriez à proposer (le prix de départ, ou la mise actuelle plus 10 %), donc ce que vous paieriez au mieux. Affichez *toutes* les enchères sous le prix du marché ou seulement celles à 10, 25 (par défaut) ou 50 % de remise et plus.
+- **Raretés** : aucune choisie, toutes les raretés ; sinon seulement celles-là.
+- **Tri** : celui du marché du site (plus récentes par défaut, fin imminente, prix croissant ou décroissant) ; la liste garde cet ordre. Les enchères les plus récentes ont encore du temps devant elles quand leur prix est lu ; en *fin imminente*, beaucoup se terminent avant.
+- Chaque enchère montre la carte, son prix du marché, la remise, le temps restant (en rouge sous 2 minutes) et *en tête* si votre mise est la plus haute. Vos propres ventes et les enchères terminées n'y figurent pas.
+
+Le marché n'est lu qu'à votre demande : une page de 50 enchères à l'ouverture et à chaque changement de tri ou de raretés, puis une de plus par clic sur **Charger la suite** ; *Actualiser* relit la première page.
+
+Le marché ne donne pas les prix : chaque carte est lue à part, comme les cartes affichées à l'écran et dans le même quota, soit une dizaine par minute. Une barre montre l'avancement, et les bonnes affaires s'ajoutent au fil des lectures. Pour qu'elles arrivent vite, les cartes dont le prix n'a jamais été lu passent d'abord, les moins chères de leur rareté en tête ; un prix déjà connu, même ancien, sert tout de suite (il est relu ensuite). Une enchère qui se termine dans moins de 30 secondes est sautée. Changer de tri ou de raretés abandonne les lectures de la liste précédente. Une carte dont le prix n'est pas fiable (trop peu de ventes) n'apparaît pas.
+
 ### Page Échanges
 
 Un encart flottant donne la **valeur de chaque côté** de vos échanges en attente (prix du marché fiables, shiny comprises, plus les WikiBidous ajoutés), et l'écart en votre faveur ou non.
@@ -289,10 +302,6 @@ Le site recalcule ses prix au fil de la journée. Un prix est relu quand il a pl
   - La corbeille **défausse** un exemplaire contre 1 WikiBidou, après une confirmation qui indique combien d'exemplaires il vous restera, si c'est une carte shiny et si elle vaut davantage aux enchères. Le solde affiché par le site se met à jour.
 
   Vous gardez toujours au moins un exemplaire : une carte quitte la liste quand il ne vous en reste qu'un. L'exemplaire vendu ou défaussé est le moins rare, jamais un favori (le site les verrouille), une carte shiny en dernier ; si tous vos exemplaires sont en favori, ni la vente ni la défausse ne sont possibles. L'étiquette `Doublon` de l'exemplaire restant est retirée au prochain tri.
-
-### Sniper
-
-L'entrée **Sniper** du menu du site ouvre une page à part entière, comme *Stonks*. Elle affiche les enchères dont la mise actuelle est sous le prix moyen hebdomadaire fiable de la carte dans sa rareté. Le pourcentage d'économie compare la mise actuelle au prix moyen ; le curseur règle la remise minimale de 0 à 100 %, par pas de 5 (25 % par défaut). Filtrez les raretés (aucune sélection signifie toutes) et triez par fin imminente (dans les 60 prochaines secondes), prix croissant, prix décroissant ou date récente. Les enchères terminées sont retirées de la liste. **Charger la suite** lit la page suivante du marché. Activez **Recherche continue** pour parcourir automatiquement les pages, avec une pause entre les lectures et avant chaque nouveau cycle ; coupez-la pour arrêter. Les prix manquants sont demandés via le quota partagé des prix ; une enchère sans prix fiable n'est pas affichée.
 
 ### Paquets
 
@@ -451,6 +460,7 @@ Le champ de recherche en haut de l'onglet retrouve une option par un mot de son 
 | Marché | Vitesse de l'indexation | normale |
 | Marché | Raretés à indexer | toutes |
 | Marché | Page Stonks | activée |
+| Marché | Page Sniper | activée |
 | Succès | Réclamer les succès automatiquement | désactivée |
 | Confort | Son de notification | désactivée |
 

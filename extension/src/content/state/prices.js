@@ -467,8 +467,7 @@ function pick(prio) {
   let best = null;
   for (const [id, q] of queue) {
     if (q.prio !== prio || inflight.has(id)) continue;
-    const current = best && queue.get(best);
-    if (!current || (q.rank || 0) > (current.rank || 0) || ((q.rank || 0) === (current.rank || 0) && rarityRank(q.rarity) > rarityRank(current.rarity))) best = id;
+    if (!best || rarityRank(q.rarity) > rarityRank(queue.get(best).rarity)) best = id;
   }
   return best;
 }
@@ -480,12 +479,6 @@ function pickSlowSales() {
     if (q.prio !== PRIO.slow || inflight.has(id) || cache.get(id)?.partial) continue;
     if (!best) best = id;
     else {
-      const qRank = q.rank || 0;
-      const bestRank = queue.get(best).rank || 0;
-      if (qRank !== bestRank) {
-        if (qRank > bestRank) best = id;
-        continue;
-      }
       const rA = rarityRank(q.rarity) <= RARITY_RANK.R;
       const rB = rarityRank(queue.get(best).rarity) <= RARITY_RANK.R;
       if (rA !== rB ? rA : rarityRank(q.rarity) > rarityRank(queue.get(best).rarity)) best = id;
@@ -569,15 +562,14 @@ settings.subscribe(() => {
   pump();
 });
 
-function enqueue(cardId, prio, rarity, waiter, rank = 0) {
+function enqueue(cardId, prio, rarity, waiter) {
   const q = queue.get(cardId);
   if (q) {
     q.prio = Math.max(q.prio, prio);
     q.rarity ||= rarity;
-    q.rank = Math.max(q.rank || 0, rank);
     if (waiter) q.waiters.add(waiter);
   } else {
-    queue.set(cardId, { prio, rarity, rank, waiters: new Set(waiter ? [waiter] : []) });
+    queue.set(cardId, { prio, rarity, waiters: new Set(waiter ? [waiter] : []) });
   }
 }
 
@@ -599,7 +591,7 @@ export function requestPrice(cardId, { force = false, detail = false, priority =
 // priority : true pour ce que le joueur regarde en ce moment (cartes tirées, échange, vente) ; sinon
 // les NOW_BATCH premières passent comme des cartes affichées, les suivantes par la voie lente
 // (plafond journalier compris). Renvoie le nombre de cartes traitées ; annulable (signal).
-export async function loadPrices(items, { force = false, priority = false, onProgress, signal, rank } = {}) {
+export async function loadPrices(items, { force = false, priority = false, onProgress, signal } = {}) {
   const seen = new Set();
   const todo = toItems(items)
     .filter((it) => {
@@ -607,7 +599,7 @@ export async function loadPrices(items, { force = false, priority = false, onPro
       seen.add(it.id);
       return force || !isFresh(cache.get(it.id));
     })
-    .sort((a, b) => rank ? (rank(b) - rank(a) || rarityRank(b.rarity) - rarityRank(a.rarity)) : rarityRank(b.rarity) - rarityRank(a.rarity));
+    .sort((a, b) => rarityRank(b.rarity) - rarityRank(a.rarity));
   if (!todo.length || stopped()) return 0;
   let done = 0;
   onProgress?.(0, todo.length);
@@ -632,7 +624,7 @@ export async function loadPrices(items, { force = false, priority = false, onPro
         if (done === todo.length) finish();
       };
       waiters.set(it.id, fn);
-      enqueue(it.id, priority ? PRIO.high : i < NOW_BATCH ? PRIO.display : PRIO.slow, it.rarity, fn, rank?.(it) || 0);
+      enqueue(it.id, priority ? PRIO.high : i < NOW_BATCH ? PRIO.display : PRIO.slow, it.rarity, fn);
     });
     pump();
   });

@@ -161,13 +161,6 @@ code { font: 500 0.9em var(--mono); background: var(--surface-2); padding: 1px 4
 .page-head > :first-child { min-width: min(100%, 320px); }
 .page-head h2 { font-size: 22px; font-weight: 650; line-height: 1.2; letter-spacing: -0.02em; }
 .page-head p { color: var(--muted); margin-top: 6px; max-width: 72ch; }
-.sniper-page { box-sizing: border-box; width: 100%; max-width: 1500px; min-height: 100%; margin: 0 auto; padding: 30px clamp(20px, 3vw, 48px) 44px; gap: 22px; }
-.sniper-page-head { display: flex; align-items: center; gap: 16px; padding: 2px 0 22px; border-bottom: 1px solid var(--line); }
-.sniper-page-logo { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border: 1px solid var(--line-2); border-radius: 10px; color: var(--accent); background: var(--surface); }
-.sniper-page-intro { min-width: 0; }
-.sniper-page-intro .eyebrow { display: block; margin-bottom: 2px; color: var(--faint); font: 500 10px/1.4 var(--mono); letter-spacing: .09em; }
-.sniper-page-intro h1 { margin: 0; color: var(--fg); font-size: clamp(24px, 2.2vw, 32px); font-weight: 650; line-height: 1.15; letter-spacing: -.025em; }
-.sniper-page-intro p { max-width: 72ch; margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .section-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -1327,24 +1320,6 @@ button.chip:disabled { opacity: 0.5; cursor: progress; }
 /* Nombre de cartes d'un filtre */
 .chip .n, .seg .n { font: 500 11px var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; }
 .chip.on .n, .seg .on .n { color: var(--muted); }
-.sniper-filters { display: flex; align-items: center; gap: 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
-.sniper-filter-group { display: inline-flex; flex: none; align-items: center; gap: 8px; }
-.sniper-filter-label { color: var(--muted); font-size: 12px; font-weight: 600; }
-.sniper-filter-label strong { margin-left: 4px; color: var(--fg); font: 600 12px var(--mono); }
-.sniper-rarity-list { display: flex; align-items: center; gap: 4px; }
-.sniper-rarity { display: inline-grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 1px solid var(--line-2); border-radius: 5px; background: transparent; cursor: pointer; }
-.sniper-rarity:hover { border-color: var(--rarity); }
-.sniper-rarity.on { border-color: var(--rarity); background: color-mix(in srgb, var(--rarity) 14%, transparent); box-shadow: inset 0 0 0 1px var(--rarity); }
-.sniper-rarity .rarity { min-width: 25px; }
-.sniper-sort select { width: auto; min-width: 155px; height: 32px; min-height: 32px; padding-top: 3px; padding-bottom: 3px; font-size: 12px; }
-.sniper-discount input[type="range"] { width: 150px; margin: 0; accent-color: var(--accent); }
-.sniper-auto-scan { display: inline-flex; flex: none; align-items: center; gap: 8px; }
-.sniper-refresh { flex: none; }
-@media (max-width: 767px) {
-  .sniper-page { padding: 20px 16px 32px; gap: 16px; }
-  .sniper-page-head { align-items: flex-start; gap: 12px; padding-bottom: 16px; }
-  .sniper-page-logo { width: 42px; height: 42px; border-radius: 8px; }
-}
 /* Intervalle de « Vendues entre … » : deux champs dans une puce */
 .chip.price-range { gap: 5px; color: var(--muted); }
 /* Filtre par prix de la fenêtre « Échanger avec … » (ui/islands/TradeFilter.jsx) */

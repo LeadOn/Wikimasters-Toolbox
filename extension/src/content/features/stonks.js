@@ -18,6 +18,7 @@ import {readSession} from "../lib/session";
 import {update, load} from "../lib/storage";
 import {on} from "../lib/bus";
 import {loadMyCollection} from "../state/collection";
+import {createSitePage} from "./site-page";
 import {loadPrices} from "../state/prices";
 import {ledger, matchTrades} from "../../../../core";
 
@@ -150,31 +151,10 @@ export async function loadStonks({force = false} = {}) {
   }
 }
 
-// --- Ouverture de la page
-// Ouverte par l'entrée du menu : #stonks est ajouté à l'adresse de la page en cours (le site n'a pas
-// de route pour elle), ce qui sert au bouton Retour et au rechargement. Elle est ouverte tant que
-// l'adresse se termine par #stonks : Retour, ou un lien du site (même vers la page en cours), la ferme.
-const HASH = "#stonks";
-export const stonksPage = createStore({open: false});
-export const isStonksOpen = () => stonksPage.get().open && location.hash === HASH;
-
-export function openStonks() {
-  if (location.hash !== HASH) history.pushState(null, "", HASH);
-  stonksPage.set({open: true});
-}
-
-// Fermeture par un lien du site : l'adresse perd #stonks (le site ne navigue pas vers la page
-// où l'on est déjà, son lien n'aurait sinon aucun effet)
-export function closeStonks() {
-  if (location.hash === HASH) history.replaceState(history.state, "", location.pathname + location.search);
-  stonksPage.set({open: false});
-}
-
-export function startStonksRoute() {
-  const sync = () => stonksPage.get().open !== (location.hash === HASH) && stonksPage.set({open: location.hash === HASH});
-  addEventListener("popstate", sync);
-  addEventListener("hashchange", sync);
-  // Navigation du site (pushState, sans événement) : vue au changement d'adresse
-  on("route", sync);
-  sync();
-}
+// --- Ouverture de la page (features/site-page.js)
+const route = createSitePage("#stonks");
+export const stonksPage = route.page;
+export const isStonksOpen = route.isOpen;
+export const openStonks = route.open;
+export const closeStonks = route.close;
+export const startStonksRoute = route.startRoute;

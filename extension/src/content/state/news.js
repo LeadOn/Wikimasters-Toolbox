@@ -73,7 +73,6 @@ export const GUIDE_ANCHORS = {
   trades: "échanges",
   prices: "prix",
   market: "marché",
-  sniper: "sniper",
   packs: "paquets",
   families: "familles",
   images: "images",

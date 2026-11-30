@@ -67,9 +67,15 @@
       "items": [
         {
           "area": "market",
-          "tab": "sniper",
-          "fr": "Nouvelle page Sniper dans le menu du site : repérez les enchères sous le prix moyen du marché, filtrez par rareté et remise minimale, triez les résultats et activez la recherche continue pour parcourir automatiquement le marché.",
-          "en": "New Sniper page in the site's menu: find auctions below the average market price, filter by rarity and minimum discount, sort results and turn on continuous search to scan the market automatically."
+          "feature": "sniper",
+          "fr": "Nouvelle page Sniper dans le menu du site : les enchères du marché dont la mise minimale est sous le prix du marché de la carte, avec la remise et le temps restant. Filtrez par rareté et par remise, triez comme sur le marché, puis ouvrez l'enchère pour miser.",
+          "en": "New Sniper page in the site's menu: market auctions whose minimum bid is below the card's market price, with the discount and time left. Filter by rarity and discount, sort as on the market, then open the auction to bid.",
+          "credits": [
+            {
+              "name": "0xEBO",
+              "for": "code"
+            }
+          ]
         }
       ]
     },
