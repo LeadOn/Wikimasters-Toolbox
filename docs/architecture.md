@@ -104,6 +104,8 @@ extension/
         collection-view.js     collection filtrée (critères cumulables, prix de vente, mots-clés) : mise en vente et défausse, une à une ou par lot
         notify.js              sons de notification et d'alerte
         stonks.js              page Stonks : journal local de mes achats et ventes (mes enchères du marché, mes notifications), cartes achetées en stock, ouverture par #stonks
+        sniper.js              page Sniper : enchères sous le prix du marché (remise sur la mise minimale), une page du marché par demande, ouverture par #sniper
+        site-page.js           ouverture et fermeture d'une page de la Toolbox par son ancre (#stonks, #sniper)
         site-dom.js            intégration aux pages : tous les sélecteurs du site sont ici
         site-assets.js         fichiers du site repris pour la carte sans image : logo, textures de rareté
       ui/                      interface (Preact, dans un Shadow DOM)
@@ -127,7 +129,7 @@ extension/
         ThemeEditor.jsx        éditeur des thèmes de tri (onglet Réglages) : noms, couleurs, mots-clés, essai sur une description, import / export JSON
         CollectionCards.jsx    filtres de la collection et liste des cartes, à cocher, vendre ou défausser (onglet Prix, barre de la collection)
         tabs/                  un fichier par onglet du panneau (NewsTab.jsx : Nouveautés, accueil d'une installation, message après une mise à jour)
-        islands/               blocs intégrés aux pages du site (collection, carte, enchère, profil, bilan et filtre par prix d'une offre d'échange, révélation d'un paquet : RevealSide, Suspense, Roulette) et page Stonks
+        islands/               blocs intégrés aux pages du site (collection, carte, enchère, profil, bilan et filtre par prix d'une offre d'échange, révélation d'un paquet : RevealSide, Suspense, Roulette) et pages Stonks et Sniper
 
 scripts/
   categorize_cards.js          CLI de tri (token requis)
@@ -187,11 +189,11 @@ joueur ──clic──▶ ui/ ──▶ features/ ──▶ api/ (http.js) ─�
 
 ### Intégration aux pages du site
 
-`features/site-dom.js` regroupe **tous** les sélecteurs du site. Une boucle, déclenchée par les changements de la page et des données, place les badges sur les cartes, le bouton « Tout ouvrir », les entrées du menu (« Toolbox », « Stonks ») et les blocs intégrés (`ui/islands/`). Chaque étape est isolée : si le site change et qu'un élément n'est plus trouvé, seule cette étape cesse de fonctionner, sans erreur visible. Un bloc se place par rapport à l'imbrication de la page (`sectionOf`), jamais par rapport aux classes Tailwind du site, qui changent souvent.
+`features/site-dom.js` regroupe **tous** les sélecteurs du site. Une boucle, déclenchée par les changements de la page et des données, place les badges sur les cartes, le bouton « Tout ouvrir », les entrées du menu (« Toolbox », « Stonks », « Sniper ») et les blocs intégrés (`ui/islands/`). Après une ouverture groupée, elle synchronise aussi le compteur de paquets restants avec la réponse du site. Chaque étape est isolée : si le site change et qu'un élément n'est plus trouvé, seule cette étape cesse de fonctionner, sans erreur visible. Un bloc se place par rapport à l'imbrication de la page (`sectionOf`), jamais par rapport aux classes Tailwind du site, qui changent souvent.
 
 **Nouvel affichage des cartes.** `site-dom.js` reconnaît les parties d'une carte du site (texture de rareté, zone image, zone texte, badge, étiquettes, attaque et défense) et leur pose des repères `data-wmt-*` ; `site.css` ne cible que ces repères. React ne touche pas à ces attributs, et la boucle les repose si le site reconstruit une carte. Si la structure n'est plus reconnue, la carte garde l'affichage du site. Les tailles sont relatives à la carte (unités `cqw`) : le même style sert en grille et dans la fenêtre d'une carte.
 
-**Page Stonks.** Le site n'a pas de route pour elle : l'entrée du menu ajoute `#stonks` à l'adresse de la page en cours (`history.pushState`, sans navigation de Next.js), et `site-dom.js` masque les blocs de `<main>` (repère `data-wmt-covered`) pour y monter `ui/islands/StonksPage.jsx`. L'entrée prend l'apparence de l'entrée active du site, qui reprend la sienne à la fermeture (*Retour*, lien du site, ou changement de page : le site remet alors ses entrées à jour lui-même). Les entrées « Toolbox » et « Stonks » sont ajoutées à tout menu qui liste toutes les pages (lien vers le classement) : le menu latéral et, sur mobile, le menu *Plus* de la barre du bas, refermé après un clic sur l'une d'elles.
+**Pages Stonks et Sniper.** Le site n'a pas de route pour elles : l'entrée du menu ajoute `#stonks` ou `#sniper` à l'adresse de la page en cours (`history.pushState`, sans navigation de Next.js, `features/site-page.js`), et `site-dom.js` (`PAGES`, une seule ouverte à la fois) masque les blocs de `<main>` (repère `data-wmt-covered`) pour y monter `ui/islands/StonksPage.jsx` ou `ui/islands/SniperPage.jsx`. L'entrée prend l'apparence de l'entrée active du site, qui reprend la sienne à la fermeture (*Retour*, lien du site, ou changement de page : le site remet alors ses entrées à jour lui-même). Les entrées « Toolbox », « Stonks » et « Sniper » sont ajoutées à tout menu qui liste toutes les pages (lien vers le classement) : le menu latéral et, sur mobile, le menu *Plus* de la barre du bas, refermé après un clic sur l'une d'elles.
 
 ### Stockage
 
@@ -227,6 +229,7 @@ Les scripts font la même chose que l'extension en ligne de commande, avec un to
 | `extension-card-images.test.js` | Filtre par image : GIF reconnu dans le chemin de l'URL (vignettes Wikimedia), image masquée comptée sans image, exemplaires cumulés par carte et rareté |
 | `extension-pack-actions.test.js` | Défausse et mise aux enchères d'un exemplaire : bon identifiant envoyé, une seule requête, refus du site, absence de réponse |
 | `stonks.test.js` | Page Stonks : opérations du joueur, rapprochement vente → achat (carte, rareté, shiny ; jamais un achat postérieur), vue achat-revente (reventes seules, à la date de la vente), plus-value, rendement, périodes jour / semaine / mois en heure locale (changement d'heure, semaines du lundi) |
+| `extension-sniper.test.js` | Page Sniper : remise sur la mise minimale, prix fiable seulement, enchères finies et mes ventes écartées ; une page du marché par demande (paramètres du site), gardée 1 min, page suivante sur demande, réponse d'une lecture plus ancienne ignorée ; prix par la file commune, sans la voie lente, prix inconnus et mises les plus basses de leur rareté d'abord, lectures d'une liste quittée abandonnées |
 | `extension-stonks.test.js` | Journal de l'historique : mes enchères du marché (paramètres du site) et mes notifications triées, relues depuis la dernière, une opération vue deux fois comptée une fois, aucune écriture, cartes encore en stock d'après la collection, panne signalée sans perdre l'historique affiché |
 | `extension-disclaimer.test.js` | Avertissement : demandé au premier lancement, choix enregistré, nouvelle version du texte redemandée ; réponses du site gardées tant que le choix n'est pas connu, transmises si accepté, ignorées sinon |
 | `extension-price-budget.test.js` | Budget des prix partagé entre onglets : lectures simultanées toutes comptées, rafale respectée malgré la synchronisation du stockage |
@@ -258,8 +261,8 @@ La publication sur le Chrome Web Store et Firefox Add-ons est décrite dans [sto
 
 ## Conventions
 
-- **Aucune écriture sans clic explicite** du joueur ; confirmation pour les ventes, enchères, défausses, retri complet et « Tout ouvrir ».
-- **Pas d'ouverture automatique de paquets**, ni de comportement qui imite un joueur ou contourne une vérification du site.
+- **Aucune écriture sans clic explicite** du joueur ; confirmation pour les ventes, enchères, défausses et retri complet. « Tout ouvrir » démarre au clic, sans confirmation.
+- **Pas d'ouverture automatique de paquets**, ni de comportement qui imite un joueur ou contourne une vérification du site. Si le site demande une vérification pendant « Tout ouvrir », le bouton officiel affiche le contrôle et le joueur le valide lui-même.
 - **Un changement du moteur se fait dans `core/`** et se vérifie avec `npm test` et `npm run eval`.
 - **Pagination stable** : toute lecture paginée est triée sur une clé unique et dédoublonnée, sinon une ligne peut apparaître sur deux pages et une autre disparaître.
 - **Sélecteurs du site** : uniquement dans `features/site-dom.js`.

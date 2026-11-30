@@ -1,7 +1,7 @@
-// Intégration dans les pages du site : entrées « Toolbox » et « Stonks » dans le menu, badges sur les
+// Intégration dans les pages du site : entrées « Toolbox », « Stonks » et « Sniper » dans le menu, badges sur les
 // cartes, bouton « Tout ouvrir » sur la page Paquets, images de remplacement, blocs de la Toolbox
 // (« îlots ») dans les pages : collection, fiche d'une carte, enchère, profil d'un joueur, bilan d'une
-// proposition d'échange, et la page Stonks à la place du contenu de la page.
+// proposition d'échange, et les pages Stonks et Sniper à la place du contenu de la page.
 // Tous les sélecteurs du site sont ici : si le site change, c'est le seul fichier à adapter.
 import {emit, on, tellHook} from "../lib/bus";
 import {sleep, createLimiter} from "../lib/http";
@@ -13,7 +13,7 @@ import {owned} from "../state/collection";
 import {priceOf, priceInfo, uncertainNote, requestPrice, priceVersion} from "../state/prices";
 import {tradeFilter, tradeSide, resetTradeFilter, isActive} from "./trade-filter";
 import {wikiImage} from "./wiki-images";
-import {recapState, openAllState, markRevealed, pullStats, collectionRarity, refreshCollectionRarity} from "./packs";
+import {recapState, openAllState, packsStatus, markRevealed, pullStats, collectionRarity, refreshCollectionRarity} from "./packs";
 import {placeBlocks, clearBlocks} from "./pack-dock";
 import {pulledTags, noteStarred, setStarProxy} from "./quick-tags";
 import {suspense, startSuspense, releaseSuspense, endSuspense, holdsLegendarySound, reducedMotion, ENTER} from "./suspense";
@@ -22,6 +22,7 @@ import {resolveCard} from "./card-lookup";
 import {collectionView, setCollectionView} from "./collection-view";
 import {ensureCollectionOrder} from "./collection-order";
 import {stonksPage, isStonksOpen, openStonks, closeStonks} from "./stonks";
+import {sniperPage, isSniperOpen, openSniper, closeSniper} from "./sniper";
 import {mountPackRecap} from "../ui/PackRecap";
 import {mountDropRates} from "../ui/DropRates";
 import {mountIsland} from "../ui/islands/mount";
@@ -32,11 +33,13 @@ import {FriendTrades} from "../ui/islands/FriendTrades";
 import {TradeRecap} from "../ui/islands/TradeRecap";
 import {TradeFilter} from "../ui/islands/TradeFilter";
 import {StonksPage} from "../ui/islands/StonksPage";
+import {SniperPage} from "../ui/islands/SniperPage";
 import {RevealSide} from "../ui/islands/RevealSide";
 import {SuspenseLadder} from "../ui/islands/Suspense";
 import {readSession} from "../lib/session";
+import {toast} from "../ui/feedback";
 import {themeMemo, tagColor, otherTheme} from "../state/themes";
-import {iconSvg, markSvg, markOutlineSvg, stonksOutlineSvg} from "../../shared/brand.mjs";
+import {iconSvg, markSvg, markOutlineSvg, stonksOutlineSvg, sniperOutlineSvg} from "../../shared/brand.mjs";
 import {L, LOCALE} from "../../shared/i18n";
 import fontsCss from "../../shared/fonts.css";
 import siteCss from "../ui/site.css";
@@ -129,7 +132,20 @@ function svgElement(markup) {
   return tpl.content.firstElementChild;
 }
 
-// --- Entrées « Toolbox » et « Stonks » dans le menu latéral
+// --- Entrées « Toolbox », « Stonks » et « Sniper » dans le menu latéral
+
+// Pages de la Toolbox affichées à la place du contenu de la page (features/site-page.js), dans
+// l'ordre de leurs entrées du menu ; feature : réglage qui les affiche
+const PAGES = [
+  {key: "stonks", label: "Stonks", icon: stonksOutlineSvg, page: stonksPage, isOpen: isStonksOpen, open: openStonks, close: closeStonks, Component: StonksPage},
+  {key: "sniper", label: "Sniper", icon: sniperOutlineSvg, page: sniperPage, isOpen: isSniperOpen, open: openSniper, close: closeSniper, Component: SniperPage},
+];
+// Page de la Toolbox ouverte (une seule à la fois : chacune a son ancre dans l'adresse)
+const openPage = () => PAGES.find((p) => isOn(p.key) && p.isOpen()) || null;
+function showPage(page) {
+  for (const p of PAGES) if (p !== page && p.isOpen()) p.close();
+  page.open();
+}
 const isActiveLink = (a) => a.getAttribute("aria-current") != null || /accent/.test(a.className);
 
 // Copie d'une entrée du menu (model : icône + libellé), avec notre icône et notre libellé
@@ -191,30 +207,39 @@ function addNavEntries(nav, popup) {
     model.parentElement.insertBefore(link, model.nextSibling);
   }
   nav.querySelector(".wmt-nav-toolbox")?.toggleAttribute("data-wmt-news", hasNews());
-  // « Stonks » juste après le Marché quand il est dans le même bloc que le modèle (pas dans la barre
-  // du bas, sur mobile), sinon après « Toolbox »
-  let stonks = nav.querySelector(".wmt-nav-stonks");
-  if (isOn("stonks") && !stonks) {
-    const market = nav.querySelector(SEL.marketLink);
-    const anchor = market?.parentElement === model.parentElement ? market : nav.querySelector(".wmt-nav-toolbox");
-    stonks = navEntry(model, {cls: "wmt-nav-stonks", href: "#stonks", label: "Stonks", icon: stonksOutlineSvg(), onClick: then(openStonks)});
-    anchor.parentElement.insertBefore(stonks, anchor.nextSibling);
-  } else if (!isOn("stonks") && stonks) {
-    stonks.remove();
-    stonks = null;
+  // Pages de la Toolbox juste après le Marché quand il est dans le même bloc que le modèle (pas dans la
+  // barre du bas, sur mobile), sinon après « Toolbox » ; chacune après la précédente
+  const market = nav.querySelector(SEL.marketLink);
+  let anchor = market?.parentElement === model.parentElement ? market : nav.querySelector(".wmt-nav-toolbox");
+  const links = new Map();
+  for (const page of PAGES) {
+    const cls = `wmt-nav-${page.key}`;
+    let link = nav.querySelector(`.${cls}`);
+    if (isOn(page.key) && !link) {
+      link = navEntry(model, {cls, href: `#${page.key}`, label: page.label, icon: page.icon(), onClick: then(() => showPage(page))});
+      anchor.parentElement.insertBefore(link, anchor.nextSibling);
+    } else if (!isOn(page.key) && link) {
+      link.remove();
+      link = null;
+    }
+    if (link) {
+      links.set(page, link);
+      anchor = link;
+    }
   }
   // Le menu « Plus » garde son apparence : l'entrée active est celle de la barre du bas, d'un autre style
-  if (!popup) markStonksNav(nav, stonks);
+  if (!popup) markPageNav(nav, links);
 }
 
-// Page Stonks ouverte : son entrée prend l'apparence de l'entrée active du site, et celle-ci
+// Page de la Toolbox ouverte : son entrée prend l'apparence de l'entrée active du site, et celle-ci
 // l'apparence de notre entrée au repos. À la fermeture sans changer de page, l'entrée du site reprend
 // la sienne ; après un changement de page, le site a déjà remis ses entrées à jour lui-même.
 const swaps = new Map(); // menu → {site, siteClass, siteCurrent, link, linkClass, path}
-function markStonksNav(nav, link) {
-  const open = Boolean(link) && isOn("stonks") && isStonksOpen();
+function markPageNav(nav, links) {
+  const page = openPage();
+  const link = (page && links.get(page)) || null;
   const swapped = swaps.get(nav);
-  if (swapped && (!open || swapped.link !== link)) {
+  if (swapped && swapped.link !== link) {
     const {site, siteClass, siteCurrent, path} = swapped;
     if (location.pathname === path && site.isConnected) {
       site.className = siteClass;
@@ -224,30 +249,32 @@ function markStonksNav(nav, link) {
     swapped.link.removeAttribute("aria-current");
     swaps.delete(nav);
   }
-  if (!open || swaps.has(nav)) return;
+  if (!link || swaps.has(nav)) return;
   const active = [...nav.querySelectorAll("a[href^='/']")].find(isActiveLink);
   if (!active) return;
   swaps.set(nav, {site: active, siteClass: active.className, siteCurrent: active.getAttribute("aria-current"), link, linkClass: link.className, path: location.pathname});
   active.className = link.className.replace(/\s*\bwmt-\S+/g, "").trim();
   active.removeAttribute("aria-current");
-  link.className = `${swaps.get(nav).siteClass} wmt-nav-link wmt-nav-stonks`;
+  link.className = `${swaps.get(nav).siteClass} wmt-nav-link wmt-nav-${page.key}`;
   link.setAttribute("aria-current", "page");
 }
 
-// Page Stonks : à la place du contenu de la page en cours. Les blocs de <main> sont masqués (repère
-// data-wmt-covered), et rendus à la fermeture.
-function ensureStonksPage() {
-  const main = isOn("stonks") && isStonksOpen() ? document.querySelector(SEL.main) : null;
+// Page de la Toolbox ouverte (Stonks, Sniper) : à la place du contenu de la page en cours. Les blocs
+// de <main> sont masqués (repère data-wmt-covered), et rendus à la fermeture.
+function ensureSitePages() {
+  const page = openPage();
+  const main = page ? document.querySelector(SEL.main) : null;
+  for (const p of PAGES) if (p !== page || !main) hideIsland(p.key);
   if (main) {
     // À l'ouverture, la page commence en haut (le contenu des pages du site défile dans <main>)
-    const opening = !islands.get("stonks")?.host.isConnected;
-    showIsland("stonks", StonksPage, {}, appendTo(main));
+    const opening = !islands.get(page.key)?.host.isConnected;
+    showIsland(page.key, page.Component, {}, appendTo(main));
     if (opening) {
       main.scrollTop = 0;
       window.scrollTo(0, 0);
     }
-  } else hideIsland("stonks");
-  const host = main && islands.get("stonks").host;
+  }
+  const host = main && islands.get(page.key).host;
   for (const el of document.querySelectorAll("[data-wmt-covered]")) if (!main || el.parentElement !== main) delete el.dataset.wmtCovered;
   if (main) for (const child of main.children) if (child !== host && child.dataset.wmtCovered == null) child.dataset.wmtCovered = "";
 }
@@ -510,7 +537,7 @@ function ensureOpenAllButton() {
     btn.title = L("WikiMasters Toolbox : ouvre tous les paquets disponibles l'un après l'autre et révèle leurs cartes au fur et à mesure", "WikiMasters Toolbox: opens all available packs one after another and reveals their cards as they come");
     btn.addEventListener("click", (e) => {
       e.preventDefault();
-      emit("confirm-open-all", {});
+      emit("open-all", {});
     });
     open.insertAdjacentElement("afterend", btn);
   }
@@ -558,6 +585,27 @@ export async function openNextPack() {
   throw new Error(L("Le bouton « Ouvrir » du site n'est pas disponible : ouvrez le paquet depuis la page.", 'The site\'s "Ouvrir" button is not available: open the pack from the page.'));
 }
 
+// Après que l'ouverture groupée reçoit une demande de vérification, passe par le vrai bouton du
+// site. Cela lui laisse afficher sa propre vérification ; aucune vérification n'est résolue ici.
+async function openSitePackForHumanCheck() {
+  if (!currentPath().startsWith("/pulls")) {
+    const link = [...document.querySelectorAll('a[href="/pulls"]')].find((a) => !a.classList.contains("wmt-nav-link"));
+    if (!link) return false;
+    link.click();
+    for (let waited = 0; waited < 12000 && !currentPath().startsWith("/pulls"); waited += 100) await sleep(100);
+  }
+  if (!currentPath().startsWith("/pulls")) return false;
+  for (let waited = 0; waited < 12000; waited += 100) {
+    const button = findButton((t) => t === "Ouvrir");
+    if (button && !button.disabled) {
+      button.click();
+      return true;
+    }
+    await sleep(100);
+  }
+  return false;
+}
+
 // Élément de l'écran d'accueil sous lequel on s'insère : le compteur de paquets qui suit « Ouvrir »
 function homeAnchor() {
   const open = findButton((t) => SEL.openButtonText.test(t));
@@ -565,6 +613,19 @@ function homeAnchor() {
   let anchor = open.nextElementSibling;
   while (anchor?.classList.contains("wmt-open-all")) anchor = anchor.nextElementSibling;
   return anchor || open;
+}
+
+// « Tout ouvrir » passe par l'API : le compteur du site (« 20 / 20 paquets disponibles », juste après
+// « Ouvrir ») ne voit pas ses réponses et reste à sa valeur d'avant. Son premier nombre est remplacé
+// par packs_remaining, dans le nœud texte que React met à jour (sa prochaine valeur prend le dessus).
+function syncSitePackCount() {
+  const remaining = packsStatus.get().remaining;
+  if (remaining == null || !currentPath().startsWith("/pulls")) return;
+  const anchor = homeAnchor();
+  if (!anchor || anchor.tagName === "BUTTON") return;
+  const count = [...anchor.querySelectorAll("span")].find((el) => /^\d+$/.test(el.textContent.trim()) && /^\s*\/\s*\d+\s*$/.test(el.nextElementSibling?.textContent || ""));
+  const text = count?.firstChild;
+  if (text?.nodeType === Node.TEXT_NODE && text.nodeValue.trim() !== String(remaining)) text.nodeValue = String(remaining);
 }
 
 // Écran de révélation : bloc du compteur « Carte n / N », de la carte, des flèches et du bouton du bas
@@ -1076,6 +1137,7 @@ function run() {
   attempt("menu", ensureNavEntry);
   attempt("bouton Tout ouvrir", ensureOpenAllButton);
   attempt("page Paquets", ensurePullsWidgets);
+  attempt("compteur de paquets", syncSitePackCount);
   attempt("barre de la collection", ensureCollectionBar);
   attempt("ordre de la collection", applyCollectionOrder);
   attempt("fiche d'une carte", ensureCardInsight);
@@ -1083,7 +1145,7 @@ function run() {
   attempt("échanges sur un profil", ensureFriendTrades);
   attempt("bilan d'un échange", ensureTradeRecap);
   attempt("filtre de prix d'un échange", ensureTradeFilter);
-  attempt("page Stonks", ensureStonksPage);
+  attempt("pages Stonks et Sniper", ensureSitePages);
   for (const tile of document.querySelectorAll(SEL.tile)) attempt("badges des cartes", () => decorateTile(tile, version));
   forgetDetached();
 }
@@ -1103,6 +1165,14 @@ export function startSiteDom() {
   style.id = "wmt-site-style";
   style.textContent = fontFaces() + siteCss;
   (document.head || document.documentElement).append(style);
+  on("open-pack-human-check", async () => {
+    try {
+      if (await openSitePackForHumanCheck()) return;
+    } catch (e) {
+      console.warn("[WikiMasters Toolbox] vérification humaine des paquets", e);
+    }
+    toast(L("La page Paquets n'a pas pu ouvrir le paquet pour afficher la vérification. Ouvrez un paquet depuis le site, puis faites la vérification vous-même.", "The Packs page could not open a pack to show the check. Open a pack from the site, then complete the check yourself."), {type: "error", duration: 10000});
+  });
   const bump = () => {
     version++;
     schedule();
@@ -1113,6 +1183,7 @@ export function startSiteDom() {
   news.subscribe(bump);
   owned.subscribe(bump);
   auctionVersion.subscribe(bump);
+  packsStatus.subscribe(bump);
   // Les pastilles « bonne affaire » dépendent du temps restant
   setInterval(() => currentPath().startsWith("/marketplace") && bump(), 60000);
   recapState.subscribe(schedule);
@@ -1128,14 +1199,15 @@ export function startSiteDom() {
   collectionView.subscribe(schedule);
   tradeFilter.subscribe(schedule);
   tradeSide.subscribe(schedule);
-  stonksPage.subscribe(schedule);
-  // Page Stonks ouverte : un lien du site (menu, logo) la ferme, même vers la page en cours
+  for (const page of PAGES) page.page.subscribe(schedule);
+  // Page de la Toolbox ouverte : un lien du site (menu, logo) la ferme, même vers la page en cours
   document.addEventListener(
     "click",
     (e) => {
-      if (!isStonksOpen() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const page = openPage();
+      if (!page || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const link = e.target.closest?.(SEL.siteLink);
-      if (link && !link.classList.contains("wmt-nav-link")) closeStonks();
+      if (link && !link.classList.contains("wmt-nav-link")) page.close();
     },
     true,
   );

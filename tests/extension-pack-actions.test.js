@@ -162,16 +162,28 @@ test("tout ouvrir : après un refus « trop rapide », le même paquet est redem
   let replies = [tooFast(new Date(Date.now() + 200).toISOString()), pack("A", 0)];
   let calls = 0;
   globalThis.fetch = async (url) => (url === "/api/packs/open" ? (calls++, replies.shift()) : response(500, {}));
-  assert.deepEqual(await m.packs.openAllPacks(), {packs: 1, cards: 1});
+  assert.deepEqual(await m.packs.openAllPacks(), {packs: 1, cards: 1, humanCheck: false});
   assert.equal(calls, 2);
   assert.equal(m.packs.openAllState.get().error, null);
   assert.deepEqual(m.packs.recapState.get().cards.map((c) => c.wikipedia_title), ["A"]);
 
   replies = [tooFast(null, true)];
   calls = 0;
-  assert.deepEqual(await m.packs.openAllPacks(), {packs: 0, cards: 0});
+  assert.deepEqual(await m.packs.openAllPacks(), {packs: 0, cards: 0, humanCheck: false});
   assert.equal(calls, 1, "pas de nouvel essai");
   assert.match(m.packs.openAllState.get().error, /Ouverture trop rapide/);
+});
+
+test("tout ouvrir : vérification anti-robot → arrêt sans message d'erreur, signalée pour le bouton du site, jamais réessayée", async () => {
+  const {m} = setup([]);
+  const pack = (title) => response(200, {cards: [{id: title, wikipedia_title: title, rarity: "C", user_card_id: `uc-${title}`}], packs_remaining: 2});
+  const replies = [pack("A"), response(403, {error: "Vérification requise", code: "human_verification_required"})];
+  let calls = 0;
+  globalThis.fetch = async (url) => (url === "/api/packs/open" ? (calls++, replies.shift()) : response(500, {}));
+  assert.deepEqual(await m.packs.openAllPacks(), {packs: 1, cards: 1, humanCheck: true});
+  assert.equal(calls, 2, "pas de nouvel essai");
+  assert.equal(m.packs.openAllState.get().error, null);
+  assert.deepEqual(m.packs.recapState.get().cards.map((c) => c.wikipedia_title), ["A"], "récapitulatif du paquet ouvert");
 });
 
 test("tout ouvrir : une de ses réponses vue après coup par le hook ne remplace pas son récapitulatif", async () => {
@@ -207,7 +219,7 @@ test("tout ouvrir : cartes de chaque paquet transmises à la scène, nouvelles s
     return response(200, {cards, packs_remaining: 3 - calls});
   };
   m.packs.packsStatus.set({remaining: 3, at: 1});
-  assert.deepEqual(await m.packs.openAllPacks(), {packs: 2, cards: 4});
+  assert.deepEqual(await m.packs.openAllPacks(), {packs: 2, cards: 4, humanCheck: false});
   assert.equal(calls, 2);
   const s = m.packs.openAllState.get();
   assert.equal(s.running, false);
