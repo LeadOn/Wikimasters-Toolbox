@@ -33,6 +33,7 @@ const ROUTES = [
   ["wikibidous", /^\/api\/wikibidous$/],
   ["copy-discarded", /^\/api\/user-cards\/([^/]+)\/discard$/],
   ["packs-status", /^\/rest\/v1\/rpc\/sync_profile_packs$/],
+  ["human-check", /^\/api\/human-check$/],
 ];
 
 // Message au script du monde principal (hook/main-world.js)

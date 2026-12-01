@@ -14,7 +14,8 @@ le site et peuvent changer sans préavis : l'extension les regroupe dans `extens
   `user_cards` au joueur connecté.
 - Plusieurs écritures peuvent répondre `{code: "human_verification_required"}` : le site affiche alors
   une vérification Cloudflare Turnstile (`POST /api/human-check {token}`). L'extension s'arrête et
-  demande au joueur de faire la vérification sur le site.
+  demande au joueur de faire la vérification sur le site. La réponse de `/api/human-check` (corps
+  quelconque) est observée par le hook : « Tout ouvrir » reprend après une vérification réussie.
 
 ## Collection
 
@@ -95,7 +96,7 @@ L'onglet **Marché** de la fenêtre d'une carte (et l'aperçu `PriceSnapshot` de
 | Route | Réponse |
 |---|---|
 | Supabase `POST rpc/sync_profile_packs` | profil avec `packs_remaining`, `packs_last_regen_at` (appelé par la page /pulls) |
-| `POST /api/packs/open` (sans corps), `/api/packs/pro-daily`, `/api/packs/special` | `{cards: [{…carte, summary, user_card_id}], packs_remaining, owned_copies}` ou `{error, human_verification_required}`. La page révèle les cartes une à une ; le bouton du bas affiche « Encore N cartes » puis « Continuer ». |
+| `POST /api/packs/open` (sans corps), `/api/packs/pro-daily`, `/api/packs/special` | `{cards: [{…carte, summary, user_card_id}], packs_remaining, owned_copies}` ou `{error, human_verification_required}`. La page révèle les cartes une à une ; le bouton du bas affiche « Encore N cartes » puis « Continuer ». Depuis le 01/12/2026, deux versions de l'écran, au choix du joueur (« Nouvelle expérience 3D » des paramètres du site, réglage de l'appareil : `localStorage["wiki-masters-3d"] = "on"`, désactivée par défaut). **3D** : paquet à déchirer d'un geste (`button[aria-label="Ouvrir un paquet"]`, `aria-disabled` sans paquet, `aria-busy` pendant l'ouverture ; un clic sans pointeur, clavier ou `click()` (`event.detail === 0`), joue la déchirure et appelle la même route, comme la touche Espace) ; révélation dans une table (`.table-clip`, rangée `.table-track > .table-slot`, carte affichée `is-under`, carte en grand `.table-hero`, retournement `animate-card-flip-3d…`). **Classique** : bouton « Ouvrir » à l'image du paquet (`img[alt="Ouvrir un paquet"]`, `disabled`, « Ouverture... » pendant la requête) ; révélation sous un compteur « Carte n / N » suivi de la carte (retournement `animate-card-flip`, `-back`, `-legendary…`). L'extension reconnaît les deux. Dans les deux versions, après une réponse `human_verification_required`, la vérification réussie (`POST /api/human-check` en 2xx) relance elle-même `POST /api/packs/open`. |
 | `POST /api/packs/open` trop tôt (relevé le 13/10/2026) | moins de 2 s après l'ouverture précédente : **429** `{error: "Ouverture trop rapide…", rate_limited: true, rate_limit_daily, retry_after: <date ISO>, packs_remaining}` + `Retry-After: 1`, sans consommer de paquet. Une ouverture en série espacée de 2,4 s a reçu un **403** `{human_verification_required: true}` au 2e paquet ; la page affiche alors une vérification Turnstile (`POST /api/human-check {token}`) puis relance l'ouverture. Une fois la vérification faite par le joueur, 7 paquets ont été ouverts à la suite, 2,4 s d'écart, sans nouvelle demande. |
 
 Sons de la révélation (code client, relevé le 10/11/2026) : module `playSound(nom, {allowLate})` / `stopSound(nom)`, Web Audio

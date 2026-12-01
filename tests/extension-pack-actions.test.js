@@ -186,6 +186,69 @@ test("tout ouvrir : vérification anti-robot → arrêt sans message d'erreur, s
   assert.deepEqual(m.packs.recapState.get().cards.map((c) => c.wikipedia_title), ["A"], "récapitulatif du paquet ouvert");
 });
 
+test("tout ouvrir : repris après la vérification faite par le joueur, à partir du paquet que le site rouvre", async () => {
+  fakeBrowser();
+  const m = loadExtensionModule({packs: "extension/src/content/features/packs.js", bus: "extension/src/content/lib/bus.js", collection: "extension/src/content/state/collection.js"});
+  m.collection.owned.set({loadedAt: 1});
+  const card = (id) => ({id, wikipedia_title: id, rarity: "C", user_card_id: `uc-${id}-${Math.random()}`});
+  const replies = [response(200, {cards: [card("A")], packs_remaining: 3}), response(403, {code: "human_verification_required"}), response(200, {cards: [card("C"), card("A")], packs_remaining: 0})];
+  let calls = 0;
+  globalThis.fetch = async (url) => (url === "/api/packs/open" ? (calls++, replies.shift()) : response(500, {}));
+  let resumed = 0;
+  m.bus.on("open-all-resume", () => resumed++);
+  assert.deepEqual(await m.packs.openAllPacks(), {packs: 1, cards: 1, humanCheck: true});
+  assert.equal(m.packs.resumePending(), true);
+  // Un autre paquet (pack PRO du jour) ne reprend pas l'ouverture
+  m.bus.emit("pack-opened", {data: {cards: [card("P")], packs_remaining: 2}, method: "POST", path: "/api/packs/pro-daily"});
+  assert.equal(resumed, 0);
+  const stats = m.packs.pullStats.get().packs;
+  // Vérification faite : le site rouvre lui-même le paquet suivant
+  m.bus.emit("pack-opened", {data: {cards: [card("B")], packs_remaining: 1}, method: "POST", path: "/api/packs/open"});
+  assert.equal(resumed, 1);
+  assert.equal(m.packs.resumePending(), false, "une seule reprise");
+  assert.deepEqual(m.packs.recapState.get().cards.map((c) => c.id), ["P"], "pas de récapitulatif à part pour le paquet repris");
+  assert.deepEqual(await m.packs.openAllPacks({resume: true}), {packs: 3, cards: 4, humanCheck: false});
+  assert.equal(calls, 3, "un seul paquet ouvert par la reprise, après celui du site");
+  assert.deepEqual(m.packs.openAllState.get().batches.map((b) => b.map((c) => [c.id, c.isNew])), [[["A", true]], [["B", true]], [["C", true], ["A", false]]]);
+  assert.deepEqual(m.packs.recapState.get().cards.map((c) => c.id), ["A", "B", "C", "A"], "récapitulatif de toute l'ouverture");
+  assert.equal(m.packs.pullStats.get().packs, stats + 2, "paquets d'avant la vérification comptés une fois");
+});
+
+test("tout ouvrir : vérification réussie sans paquet rouvert par le site → la reprise ouvre elle-même les paquets restants", async () => {
+  fakeBrowser();
+  const m = loadExtensionModule({packs: "extension/src/content/features/packs.js", bus: "extension/src/content/lib/bus.js"});
+  const card = (id) => ({id, wikipedia_title: id, rarity: "C", user_card_id: `uc-${id}`});
+  const replies = [response(200, {cards: [card("A")], packs_remaining: 2}), response(403, {human_verification_required: true}), response(200, {cards: [card("B")], packs_remaining: 0})];
+  let calls = 0;
+  globalThis.fetch = async (url) => (url === "/api/packs/open" ? (calls++, replies.shift()) : response(500, {}));
+  let resumed = 0;
+  m.bus.on("open-all-resume", () => resumed++);
+  await m.packs.openAllPacks();
+  m.bus.emit("human-check", {data: null, method: "POST", path: "/api/human-check"});
+  assert.equal(resumed, 0, "le paquet du site est attendu un moment");
+  await new Promise((r) => setTimeout(r, 4100));
+  assert.equal(resumed, 1);
+  assert.equal(m.packs.resumePending(), false);
+  assert.deepEqual(await m.packs.openAllPacks({resume: true}), {packs: 2, cards: 2, humanCheck: false});
+  assert.equal(calls, 3);
+  assert.deepEqual(m.packs.openAllState.get().batches.map((b) => b.map((c) => c.id)), [["A"], ["B"]]);
+  assert.deepEqual(m.packs.recapState.get().cards.map((c) => c.id), ["A", "B"]);
+});
+
+test("tout ouvrir : pas de reprise après « Ne pas reprendre », ni passé le délai", async () => {
+  fakeBrowser();
+  const m = loadExtensionModule({packs: "extension/src/content/features/packs.js", bus: "extension/src/content/lib/bus.js"});
+  globalThis.fetch = async (url) => (url === "/api/packs/open" ? response(403, {code: "human_verification_required"}) : response(500, {}));
+  let resumed = 0;
+  m.bus.on("open-all-resume", () => resumed++);
+  await m.packs.openAllPacks();
+  assert.equal(m.packs.resumePending(Date.now() + 11 * 60 * 1000), false, "délai dépassé");
+  m.packs.cancelOpenAllResume();
+  m.bus.emit("pack-opened", {data: {cards: [{id: "B", rarity: "C", user_card_id: "uc-B"}], packs_remaining: 1}, method: "POST", path: "/api/packs/open"});
+  assert.equal(resumed, 0);
+  assert.deepEqual(m.packs.recapState.get().cards.map((c) => c.id), ["B"], "paquet du site avec son propre récapitulatif");
+});
+
 test("tout ouvrir : une de ses réponses vue après coup par le hook ne remplace pas son récapitulatif", async () => {
   fakeBrowser();
   const m = loadExtensionModule({packs: "extension/src/content/features/packs.js", bus: "extension/src/content/lib/bus.js"});

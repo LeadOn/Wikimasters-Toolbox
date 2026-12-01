@@ -1,4 +1,4 @@
-// Étiquettes et favori d'un exemplaire tiré, en un clic : à côté de la carte pendant la révélation
+// Étiquettes et favori d'un exemplaire tiré, en un clic : sous la carte pendant la révélation
 // (RevealSide, ui/islands/RevealSide.jsx) et dans les lignes du récapitulatif du paquet.
 // Écritures dans features/quick-tags.js, toujours sur clic du joueur.
 import {useState} from "preact/hooks";

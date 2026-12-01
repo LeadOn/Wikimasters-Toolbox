@@ -119,9 +119,11 @@ export function dropCounts() {
 
 on("packs-status", ({data}) => typeof data?.packs_remaining === "number" && packsStatus.set({remaining: data.packs_remaining, at: Date.now()}));
 
-// Cartes d'un paquet → statistiques, récapitulatif, proposition de tri
-function handleOpened(cards, {packs = 1, wasOwned, revealing = false}) {
-  if (isOn("pullStats")) pullStats.set((s) => addPulls(s, cards, packs));
+// Cartes d'un paquet → statistiques, récapitulatif, proposition de tri. counted : paquets et cartes
+// du début de la liste déjà comptés dans les statistiques (« Tout ouvrir » repris après une
+// vérification anti-robot : son récapitulatif reprend toute l'ouverture)
+function handleOpened(cards, {packs = 1, wasOwned, revealing = false, counted = {packs: 0, cards: 0}}) {
+  if (isOn("pullStats")) pullStats.set((s) => addPulls(s, cards.slice(counted.cards), packs - counted.packs));
   // Sans collection connue (jamais chargée), on ne sait pas quelles cartes sont nouvelles
   const known = owned.get().loadedAt > 0;
   const enriched = cards.map((c) => ({...c, isNew: known ? !wasOwned.has(c.id) : null}));
@@ -138,7 +140,7 @@ function handleOpened(cards, {packs = 1, wasOwned, revealing = false}) {
   loadPrices(cards.map((c) => ({id: c.id, rarity: c.rarity})), {priority: true}).finally(() => {
     if (recapState.get().at === at) recapState.set({pricesLoading: false});
   });
-  emit("cards-added", {count: cards.length, recap: isOn("packRecap"), sorted: autoSort});
+  emit("cards-added", {count: cards.length - counted.cards, recap: isOn("packRecap"), sorted: autoSort});
 }
 
 // Nouveautés exactes : une carte est un doublon si je possède plus d'exemplaires que le paquet
@@ -211,11 +213,39 @@ export const dismissRecap = () => recapState.set({dismissed: true});
 // ouvrir » : elles ne doivent ni remplacer son récapitulatif ni compter deux fois dans les statistiques.
 let openedByAll = new Set();
 
+// « Tout ouvrir » interrompu par une vérification anti-robot : le site l'affiche après un clic sur
+// son paquet (site-dom.js, ou le joueur lui-même) et, une fois la vérification faite par le joueur
+// (POST /api/human-check réussi), rouvre lui-même ce paquet. Ce paquet reprend alors l'ouverture
+// interrompue (open-all-resume), une seule fois et au plus RESUME_WINDOW après l'interruption ; s'il
+// n'arrive pas dans les HUMAN_CHECK_GRACE ms qui suivent la vérification, la reprise ouvre elle-même
+// les paquets restants. interrupted : cartes, paquets, nouveautés et scène de l'ouverture
+// interrompue ; claimed : reprise lancée ; first : réponse du paquet ouvert par le site.
+const RESUME_WINDOW = 10 * 60 * 1000;
+const HUMAN_CHECK_GRACE = 4000;
+let interrupted = null;
+export const resumePending = (now = Date.now()) => Boolean(interrupted) && !interrupted.claimed && now < interrupted.until;
+export const cancelOpenAllResume = () => (interrupted = null);
+function claimResume(first) {
+  interrupted.claimed = true;
+  interrupted.first = first;
+  emit("open-all-resume", {});
+}
+on("human-check", ({method}) => {
+  if (String(method).toUpperCase() !== "POST" || !resumePending()) return;
+  const run = interrupted;
+  setTimeout(() => interrupted === run && resumePending() && claimResume(null), HUMAN_CHECK_GRACE);
+});
+
 // Paquet ouvert par le joueur sur le site (réponse observée)
-on("pack-opened", ({data, method}) => {
+on("pack-opened", ({data, method, path}) => {
   if (method !== "POST" || !Array.isArray(data?.cards) || !data.cards.length) return;
   if (typeof data.packs_remaining === "number") packsStatus.set({remaining: data.packs_remaining, at: Date.now()});
   if (openAllState.get().running || data.cards.every((c) => openedByAll.has(c.user_card_id))) return;
+  if (path === "/api/packs/open" && resumePending()) {
+    for (const c of data.cards) if (c.user_card_id) openedByAll.add(c.user_card_id);
+    claimResume(data);
+    return;
+  }
   const wasOwned = new Set(owned.get().ids);
   addOwned(data.cards.map((c) => c.id));
   // Le site anime l'ouverture : le récapitulatif attend la dernière carte
@@ -250,21 +280,29 @@ async function openPackPolitely() {
 
 // Ouvre les paquets disponibles, un par un. En cas de vérification anti-robot, signale le transfert
 // au bouton officiel de la page Paquets ; le joueur reste seul responsable de la vérification.
-export async function openAllPacks() {
+// resume : reprise de l'ouverture interrompue par la vérification, à partir du paquet que le site a
+// ouvert après elle s'il a été vu (même scène, mêmes nouveautés, récapitulatif de toute l'ouverture).
+export async function openAllPacks({resume = false} = {}) {
   return withLock("packs", async () => {
+    const from = resume && interrupted?.claimed ? interrupted : null;
+    interrupted = null;
     const remaining = packsStatus.get().remaining;
-    openAllState.set({running: true, opened: 0, total: remaining || null, batches: [], stopping: false, error: null});
-    const wasOwned = new Set(owned.get().ids);
+    const total = from?.first ? from.packs + 1 + (from.first.packs_remaining || 0) : remaining != null ? (from?.packs || 0) + remaining : null;
+    openAllState.set({running: true, opened: from?.packs || 0, total: total || null, batches: from?.batches || [], stopping: false, error: null});
+    const wasOwned = from?.wasOwned || new Set(owned.get().ids);
     // Cartes déjà vues (collection + paquets précédents de cette ouverture), pour signaler les nouvelles
-    const known = owned.get().loadedAt > 0;
-    const seen = new Set(wasOwned);
-    const all = [];
-    let packs = 0;
+    const known = from ? from.known : owned.get().loadedAt > 0;
+    const seen = from?.seen || new Set(wasOwned);
+    const all = from?.all || [];
+    let packs = from?.packs || 0;
+    const counted = {packs, cards: all.length};
     let humanCheck = false;
-    openedByAll = new Set();
+    if (!from) openedByAll = new Set();
+    let next = from?.first || null;
     try {
       for (let guard = 0; guard < 100 && !openAllState.get().stopping; guard++) {
-        const res = await openPackPolitely();
+        const res = next || (await openPackPolitely());
+        next = null;
         // Réponse sans cartes (erreur rendue en 200, format changé) : on s'arrête sans rien supposer
         if (!Array.isArray(res?.cards) || !res.cards.length) throw new Error(res?.error ? String(res.error) : L("réponse du site sans cartes", "site response without cards"));
         packs++;
@@ -292,12 +330,13 @@ export async function openAllPacks() {
       });
     } finally {
       openAllState.set({running: false, stopping: false});
-      if (all.length) {
+      if (all.length > counted.cards) {
         // Ces ouvertures ne passent pas par la page : la collection en mémoire n'est plus à jour
         invalidateCollection();
-        addOwned(all.map((c) => c.id));
-        handleOpened(all, {packs, wasOwned});
+        addOwned(all.slice(counted.cards).map((c) => c.id));
+        handleOpened(all, {packs, wasOwned, counted});
       }
+      if (humanCheck) interrupted = {all, packs, wasOwned, known, seen, batches: openAllState.get().batches, until: Date.now() + RESUME_WINDOW, claimed: false, first: null};
     }
     return {packs, cards: all.length, humanCheck};
   });

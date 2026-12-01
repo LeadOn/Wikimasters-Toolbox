@@ -19,8 +19,11 @@
     /^\/api\/notifications$/,
     /^\/api\/wikibidous$/,
     /^\/api\/user-cards\/[^/]+\/discard$/,
+    /^\/api\/human-check$/,
     /^\/rest\/v1\/rpc\/sync_profile_packs$/,
   ];
+  // Réponses transmises même sans corps JSON (seul leur succès compte)
+  const SIGNAL_ONLY = /^\/api\/human-check$/;
   // Mise aux enchères par le site : seule la requête dit quel exemplaire est mis en vente (card_id)
   const withRequest = (path, method) => path === "/api/marketplace" && String(method).toUpperCase() === "POST";
 
@@ -63,18 +66,19 @@
 
   // body : corps de la requête, transmis seulement quand la réponse ne suffit pas (withRequest)
   function emit(path, method, status, text, body) {
-    const data = text ? parse(text) : undefined;
+    let data = text ? parse(text) : undefined;
+    if (data === undefined && SIGNAL_ONLY.test(path)) data = null;
     if (data === undefined) return;
     const request = withRequest(path, method) && typeof body === "string" ? parse(body) : undefined;
     post({type: "response", path, method: (method || "GET").toUpperCase(), status, data, request});
   }
 
-  // --- Son de la Légendaire. Le site joue « legendary-reveal » (Web Audio) dès qu'on passe à une
-  // Légendaire, dans le clic, avant même d'afficher la carte : pendant le suspense ou la roulette,
-  // il dévoilerait la rareté. Le script de contenu demande de le retenir (hold) tant qu'une
-  // Légendaire du paquet doit encore être cachée ou que la carte affichée l'est ; levée la
-  // retenue, le son retenu est joué (à la révélation). Le son est reconnu à son fichier : ses
-  // octets, puis le tampon décodé, sont marqués. Rien d'autre n'est retenu ; un son arrêté par le
+  // --- Son de la Légendaire. Le site joue « legendary-reveal » (Web Audio) au début du retournement
+  // d'une Légendaire (révélation 3D) ou dès le clic qui y passe (sans 3D), avant que la carte soit
+  // retenue : pendant le suspense ou la roulette, il dévoilerait la rareté. Le script de contenu
+  // demande de le retenir (hold) tant qu'une Légendaire du paquet doit encore être cachée ou que la
+  // carte affichée l'est ; levée la retenue, le son retenu est joué (à la révélation). Le son est
+  // reconnu à son fichier : ses octets, puis le tampon décodé, sont marqués. Rien d'autre n'est retenu ; un son arrêté par le
   // site pendant la retenue (carte quittée) est oublié. arm : retenue posée dès l'ouverture d'un
   // paquet (suspense ou roulette activés), le temps que le script de contenu lise le paquet.
   const LEGENDARY_SOUND = /\/audio\/legendary-reveal\.mp3(?:[?#]|$)/;

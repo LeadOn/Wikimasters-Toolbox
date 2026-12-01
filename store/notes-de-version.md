@@ -8,6 +8,58 @@ Une section par version, la plus récente en premier. Pour chaque version :
   partir de `extension/changelog.json`, qui alimente aussi l'onglet Nouveautés de l'extension.
 - Le Chrome Web Store n'a pas de champ de notes de version : rien à saisir.
 
+## 2.12.1
+
+### Note complète
+
+```
+v2.12.1 : « Tout ouvrir » repris après la vérification anti-robot, site avec ou sans 3D (issue 20)
+
+Paquets
+- « Nouvelle expérience 3D » du site devenue optionnelle (issue 20) : paquet
+  de l'accueil reconnu dans les deux versions (paquet à déchirer ou bouton
+  « Ouvrir »), « Tout ouvrir » placé sous le paquet, « Ouvrir le prochain »
+  passe par le même paquet.
+- Révélation : table des cartes (3D) ou compteur « Carte n / N »
+  (classique) ; suspense, roulette et panneau d'étiquettes dans les deux.
+  Panneau sous le bouton du bas en 3D, à droite de la carte sans 3D s'il y a
+  la place ; ombre de la carte cachée pendant le suspense ; début et fin du
+  retournement signalés au site (sons, feux d'artifice, reflet d'une shiny).
+- « Tout ouvrir » repris après la vérification anti-robot : le paquet rouvert
+  par le site (POST /api/packs/open observé) ou, à défaut, la vérification
+  réussie (POST /api/human-check observé, puis 4 s) reprend l'ouverture
+  interrompue, une seule fois, dans les 10 min. Même scène, récapitulatif de
+  toute l'ouverture, statistiques comptées une fois ; « Ne pas reprendre »
+  l'annule.
+
+Tests (248), guide, README, AGENTS.md, cahier des charges, routes du site et
+notes de version mis à jour.
+```
+
+### Firefox Add-ons : notes de version (anglais)
+
+```
+What's new in 2.12.1
+
+Packs
+- If the site asks for an anti-bot check during "Open all", complete it: opening then resumes on its own with the remaining packs, on the same scene, and the recap covers the whole opening. No need to click "Open all" again.
+- The "Open all" button is back on the Packs page, below the site's pack, with or without the site's new 3D experience. "Open next" in the recap opens the next pack again.
+- The last-card roulette and the reveal suspense work again, with the site's new 3D experience as well as the classic one. Once the card is revealed, the site plays its own effects (fireworks for a Legendary, shine for a shiny card).
+- With the site's new 3D experience, the tags and favorite panel shows below the card during the reveal: the pack's other cards fill the space on either side. Without 3D, it stays to the right of the card when there is room.
+```
+
+### Firefox Add-ons : notes de version (français)
+
+```
+Nouveautés de la 2.12.1
+
+Paquets
+- Si le site demande une vérification anti-robot pendant « Tout ouvrir », faites-la : l'ouverture reprend ensuite d'elle-même avec les paquets restants, sur la même scène, et le récapitulatif reprend toute l'ouverture. Plus besoin de cliquer de nouveau sur « Tout ouvrir ».
+- Le bouton « Tout ouvrir » revient sur la page Paquets, sous le paquet du site, avec ou sans la nouvelle expérience 3D du site. « Ouvrir le prochain » du récapitulatif ouvre de nouveau le paquet suivant.
+- La roulette de la dernière carte et le suspense à la révélation fonctionnent de nouveau, avec la nouvelle expérience 3D du site comme avec la présentation classique. Une fois la carte révélée, le site joue ses propres effets (feux d'artifice d'une Légendaire, reflet d'une shiny).
+- Avec la nouvelle expérience 3D du site, le panneau des étiquettes et du favori s'affiche sous la carte pendant la révélation : les autres cartes du paquet occupent ses côtés. Sans la 3D, il reste à droite de la carte quand la place le permet.
+```
+
 ## 2.12.0
 
 ### Note complète

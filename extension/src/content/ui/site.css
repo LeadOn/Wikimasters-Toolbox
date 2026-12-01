@@ -153,7 +153,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-left: 8px;
   padding: 0.6rem 1rem;
   border-radius: 8px;
   border: 1px solid #3a3a35;
@@ -191,7 +190,8 @@
   scrollbar-width: thin;
 }
 .wmt-dock > .wmt-recap-host, .wmt-dock > .wmt-rates-host { width: 100%; margin: 0; flex: none; }
-/* Révélation : attente du retournement (contour et échelle des raretés), panneau d'étiquettes à droite ou dessous */
+/* Révélation : attente du retournement (contour et échelle des raretés), panneau d'étiquettes dessous
+   (ou à droite de la carte, révélation sans 3D) */
 .wmt-suspense-host { position: absolute; inset: 0; z-index: 60; }
 /* Petit écran : les effets du suspense ne sortent pas de la place de la carte (pas de défilement horizontal) */
 @media (max-width: 767px) { .wmt-suspense-host { overflow: clip; overflow-clip-margin: 14px; } }

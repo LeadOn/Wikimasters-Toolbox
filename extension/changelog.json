@@ -62,6 +62,36 @@
   },
   "releases": [
     {
+      "version": "2.12.1",
+      "date": "2026-12-01",
+      "items": [
+        {
+          "area": "packs",
+          "feature": "openAll",
+          "fr": "Si le site demande une vérification anti-robot pendant « Tout ouvrir », faites-la : l'ouverture reprend ensuite d'elle-même avec les paquets restants, sur la même scène, et le récapitulatif reprend toute l'ouverture. Plus besoin de cliquer de nouveau sur « Tout ouvrir ».",
+          "en": "If the site asks for an anti-bot check during \"Open all\", complete it: opening then resumes on its own with the remaining packs, on the same scene, and the recap covers the whole opening. No need to click \"Open all\" again."
+        },
+        {
+          "area": "packs",
+          "feature": "openAll",
+          "fr": "Le bouton « Tout ouvrir » revient sur la page Paquets, sous le paquet du site, avec ou sans la nouvelle expérience 3D du site. « Ouvrir le prochain » du récapitulatif ouvre de nouveau le paquet suivant.",
+          "en": "The \"Open all\" button is back on the Packs page, below the site's pack, with or without the site's new 3D experience. \"Open next\" in the recap opens the next pack again."
+        },
+        {
+          "area": "packs",
+          "feature": "packRoulette",
+          "fr": "La roulette de la dernière carte et le suspense à la révélation fonctionnent de nouveau, avec la nouvelle expérience 3D du site comme avec la présentation classique. Une fois la carte révélée, le site joue ses propres effets (feux d'artifice d'une Légendaire, reflet d'une shiny).",
+          "en": "The last-card roulette and the reveal suspense work again, with the site's new 3D experience as well as the classic one. Once the card is revealed, the site plays its own effects (fireworks for a Legendary, shine for a shiny card)."
+        },
+        {
+          "area": "packs",
+          "feature": "revealTags",
+          "fr": "Avec la nouvelle expérience 3D du site, le panneau des étiquettes et du favori s'affiche sous la carte pendant la révélation : les autres cartes du paquet occupent ses côtés. Sans la 3D, il reste à droite de la carte quand la place le permet.",
+          "en": "With the site's new 3D experience, the tags and favorite panel shows below the card during the reveal: the pack's other cards fill the space on either side. Without 3D, it stays to the right of the card when there is room."
+        }
+      ]
+    },
+    {
       "version": "2.12.0",
       "date": "2026-11-30",
       "items": [

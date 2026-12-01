@@ -1,4 +1,4 @@
-// Étiquettes et favori des exemplaires tirés, en un clic (à côté de la carte pendant la révélation,
+// Étiquettes et favori des exemplaires tirés, en un clic (sous la carte pendant la révélation,
 // et dans le récapitulatif du paquet). Option « revealTags ».
 // - les étiquettes et l'étoile des exemplaires du dernier paquet sont relues à chaque paquet, puis
 //   à la fin du tri automatique des cartes tirées ;

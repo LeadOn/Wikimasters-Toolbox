@@ -13,7 +13,7 @@ import {owned} from "../state/collection";
 import {priceOf, priceInfo, uncertainNote, requestPrice, priceVersion} from "../state/prices";
 import {tradeFilter, tradeSide, resetTradeFilter, isActive} from "./trade-filter";
 import {wikiImage} from "./wiki-images";
-import {recapState, openAllState, packsStatus, markRevealed, pullStats, collectionRarity, refreshCollectionRarity} from "./packs";
+import {recapState, openAllState, packsStatus, markRevealed, pullStats, collectionRarity, refreshCollectionRarity, cancelOpenAllResume} from "./packs";
 import {placeBlocks, clearBlocks} from "./pack-dock";
 import {pulledTags, noteStarred, setStarProxy} from "./quick-tags";
 import {suspense, startSuspense, releaseSuspense, endSuspense, holdsLegendarySound, reducedMotion, ENTER} from "./suspense";
@@ -63,16 +63,30 @@ const SEL = {
   statDefense: "svg.lucide-shield",
   placeholderImg: 'img[alt="WikiMasters"]',
   pullsOpenButton: "main button",
-  // Bouton de l'écran d'accueil des paquets : « Ouvrir », puis « Ouverture... » pendant la requête
-  openButtonText: /^(Ouvrir$|Ouverture)/,
+  // Paquet de l'écran d'accueil, selon la version du site : paquet à déchirer d'un geste (un clic
+  // sans pointeur, clavier ou click() d'un script, l'ouvre comme la touche Espace ; aria-disabled :
+  // plus de paquet, aria-busy : ouverture en cours), ou bouton « Ouvrir » à l'image du paquet
+  // (disabled sans paquet ou pendant l'ouverture)
+  packButton: 'main button[aria-label="Ouvrir un paquet"], main button:has(> img[alt="Ouvrir un paquet"])',
   // Bouton du bas de la révélation des cartes : « Encore 3 cartes », puis « Continuer »
   revealButtonText: /^(Continuer|Encore \d+ cartes?)$/,
-  // Au-dessus de la carte révélée : « Carte 2 / 5 »
+  // Révélation sans la nouvelle expérience 3D (réglage du site, désactivée par défaut) : au-dessus
+  // de la carte révélée, « Carte 2 / 5 » (enfant du bloc du bouton du bas), suivi de la carte
   revealCounter: /^Carte\s*(\d+)\s*\/\s*(\d+)$/,
+  // Révélation 3D : table des cartes du paquet (enfant du bloc du bouton du bas), rangée des cartes
+  // dans l'ordre de la réponse du site (celle affichée en grand porte is-under, sauf pendant que la
+  // rangée glisse vers une autre), carte affichée en grand et son ombre (couleur de la rareté)
+  revealTable: ".table-clip",
+  revealSlot: ".table-track > .table-slot",
+  revealShownSlot: "is-under",
+  revealHero: ".table-hero",
+  revealShadow: ".reveal-stage > .reveal-shadow",
   // Étoile des favoris posée par le site sur la carte révélée
   starButton: 'button[aria-label^="Ajouter aux favoris"], button[aria-label^="Retirer des favoris"]',
   starredLabel: /^Retirer des favoris/,
-  // Carte révélée qui se retourne (animation du site : card-flip, -back, -legendary…)
+  // Carte révélée qui se retourne (animation du site, 3D : animate-card-flip-3d, -rare, -legendary,
+  // déjà vue : « reveal-flip landed settled », sans animation ; sans 3D : animate-card-flip, -back,
+  // -legendary…)
   revealFlip: '[class*="animate-card-flip"]',
   // Carte encore en chargement (images) : bloc gris à la place de la carte
   revealLoading: "[aria-busy]",
@@ -111,6 +125,22 @@ const isShinyTile = (tile) => tile.classList.contains(SEL.shinyTile);
 const tileRarity = (tile, fallback) => (isShinyTile(tile) ? "L" : (RARITY_CLASS.exec(tile.className)?.[1] || "").toUpperCase()) || fallback || null;
 // Bouton de la page dont le texte passe le test (hors boutons de l'extension)
 const findButton = (test) => [...document.querySelectorAll(SEL.pullsOpenButton)].find((b) => !b.className.includes("wmt-") && test(b.textContent.trim()));
+// Paquet de l'écran d'accueil, et s'il peut être ouvert maintenant (paquet disponible, pas d'ouverture en cours)
+const packButton = () => document.querySelector(SEL.packButton);
+const packReady = (button) => Boolean(button) && !button.disabled && button.getAttribute("aria-disabled") !== "true" && button.getAttribute("aria-busy") !== "true";
+// Attend que le paquet du site puisse être ouvert et l'ouvre (clic sans pointeur : la touche Espace
+// pour le paquet à déchirer)
+async function openSitePack(timeout) {
+  for (let waited = 0; waited < timeout; waited += 100) {
+    const button = packButton();
+    if (packReady(button)) {
+      button.click();
+      return true;
+    }
+    await sleep(100);
+  }
+  return false;
+}
 
 export const currentPath = () => location.pathname;
 
@@ -518,11 +548,11 @@ function decorateTile(tile, version) {
   }
 }
 
-// --- Bouton « Tout ouvrir » à côté du bouton « Ouvrir » de la page Paquets
+// --- Bouton « Tout ouvrir » sous le paquet de la page Paquets
 function ensureOpenAllButton() {
   const existing = document.querySelector(".wmt-open-all");
-  // Seulement sur l'écran d'accueil des paquets, collé au bouton « Ouvrir » (absent pendant la révélation)
-  const open = currentPath().startsWith("/pulls") && isOn("openAll") ? findButton((t) => SEL.openButtonText.test(t)) : null;
+  // Seulement sur l'écran d'accueil des paquets, juste après le paquet (absent pendant la révélation)
+  const open = currentPath().startsWith("/pulls") && isOn("openAll") ? packButton() : null;
   if (!open || findButton((t) => SEL.revealButtonText.test(t))) {
     existing?.remove();
     return;
@@ -570,19 +600,16 @@ function place(host, anchor) {
 // la révélation (enfant de <main>) : sous la carte, centré, avec toute la largeur de la page.
 const revealBlock = (button) => sectionOf(button, button.closest("main"));
 
-// « Ouvrir le prochain » (bouton du récapitulatif, sur clic du joueur) : « Continuer » puis « Ouvrir »
+// « Ouvrir le prochain » (bouton du récapitulatif, sur clic du joueur) : « Continuer » puis le paquet
 // du site, qui garde son animation et, s'il la demande, sa vérification anti-robot.
 export async function openNextPack() {
   const reveal = findButton((t) => t === "Continuer");
   if (!reveal) throw new Error(L("Bouton « Continuer » introuvable : terminez la révélation des cartes sur la page.", '"Continuer" button not found: finish revealing the cards on the page.'));
   reveal.click();
-  // L'écran d'accueil revient aussitôt ; son bouton « Ouvrir » reste désactivé le temps de relire les paquets
-  for (let waited = 0; waited < 8000; waited += 100) {
-    await sleep(100);
-    const open = findButton((t) => t === "Ouvrir");
-    if (open && !open.disabled) return open.click();
-  }
-  throw new Error(L("Le bouton « Ouvrir » du site n'est pas disponible : ouvrez le paquet depuis la page.", 'The site\'s "Ouvrir" button is not available: open the pack from the page.'));
+  // L'écran d'accueil revient aussitôt ; son paquet reste indisponible le temps de relire les paquets
+  await sleep(100);
+  if (await openSitePack(8000)) return;
+  throw new Error(L("Le paquet du site n'est pas disponible : ouvrez-le depuis la page.", "The site's pack is not available: open it from the page."));
 }
 
 // Après que l'ouverture groupée reçoit une demande de vérification, passe par le vrai bouton du
@@ -595,20 +622,12 @@ async function openSitePackForHumanCheck() {
     for (let waited = 0; waited < 12000 && !currentPath().startsWith("/pulls"); waited += 100) await sleep(100);
   }
   if (!currentPath().startsWith("/pulls")) return false;
-  for (let waited = 0; waited < 12000; waited += 100) {
-    const button = findButton((t) => t === "Ouvrir");
-    if (button && !button.disabled) {
-      button.click();
-      return true;
-    }
-    await sleep(100);
-  }
-  return false;
+  return openSitePack(12000);
 }
 
-// Élément de l'écran d'accueil sous lequel on s'insère : le compteur de paquets qui suit « Ouvrir »
+// Élément de l'écran d'accueil sous lequel on s'insère : le compteur de paquets qui suit le paquet
 function homeAnchor() {
-  const open = findButton((t) => SEL.openButtonText.test(t));
+  const open = packButton();
   if (!open) return null;
   let anchor = open.nextElementSibling;
   while (anchor?.classList.contains("wmt-open-all")) anchor = anchor.nextElementSibling;
@@ -628,15 +647,26 @@ function syncSitePackCount() {
   if (text?.nodeType === Node.TEXT_NODE && text.nodeValue.trim() !== String(remaining)) text.nodeValue = String(remaining);
 }
 
-// Écran de révélation : bloc du compteur « Carte n / N », de la carte, des flèches et du bouton du bas
+// Écran de révélation : bloc du bouton du bas (et de la table des cartes ou du compteur « Carte n / N »,
+// des flèches), carte affichée en grand (cardBox) et sa place dans le paquet. Révélation 3D : pendant
+// que la rangée glisse vers une autre carte, la carte affichée va être remplacée, rien (null) jusqu'à
+// l'arrêt ; table : null sans 3D.
 function revealParts(button) {
   const root = button.parentElement;
-  const counter = [...(root?.children || [])].find((el) => SEL.revealCounter.test(el.textContent.replace(/\s+/g, " ").trim()));
-  if (!counter) return null;
-  const [, n, total] = SEL.revealCounter.exec(counter.textContent.replace(/\s+/g, " ").trim());
-  const cardBox = counter.nextElementSibling;
+  const table = root?.querySelector(`:scope > ${SEL.revealTable}`);
+  if (!table) {
+    const counter = [...(root?.children || [])].find((el) => SEL.revealCounter.test(el.textContent.replace(/\s+/g, " ").trim()));
+    const cardBox = counter?.nextElementSibling;
+    if (!cardBox) return null;
+    const [, n, total] = SEL.revealCounter.exec(counter.textContent.replace(/\s+/g, " ").trim());
+    return {root, table: null, cardBox, index: Number(n) - 1, total: Number(total), loading: Boolean(cardBox.querySelector(SEL.revealLoading))};
+  }
+  const cardBox = table?.querySelector(SEL.revealHero);
   if (!cardBox) return null;
-  return {root, cardBox, index: Number(n) - 1, total: Number(total), loading: Boolean(cardBox.querySelector(SEL.revealLoading))};
+  const slots = [...table.querySelectorAll(SEL.revealSlot)];
+  const index = slots.findIndex((slot) => slot.classList.contains(SEL.revealShownSlot));
+  if (index < 0) return null;
+  return {root, table, cardBox, index, total: slots.length, loading: Boolean(cardBox.querySelector(SEL.revealLoading))};
 }
 
 function ensurePullsWidgets() {
@@ -694,9 +724,9 @@ function ensurePullsWidgets() {
 }
 
 // --- Révélation des cartes : suspense (option packSuspense), roulette de la dernière carte
-// (option packRoulette) et panneau d'étiquettes à
-// droite de la carte (option revealTags). La carte affichée est celle du compteur « Carte n / N »,
-// dans l'ordre de la réponse du site (recapState).
+// (option packRoulette) et panneau d'étiquettes (option revealTags). La carte affichée en grand est
+// celle de la rangée qui porte is-under (3D) ou du compteur « Carte n / N », dans l'ordre de la
+// réponse du site (recapState).
 let ladderHost = null;
 let updateLadder = null;
 let ladderKey = "";
@@ -732,7 +762,7 @@ function ensureRevealExtras(reveal, r) {
     }
     const hostClass = roulette ? "wmt-suspense-host wmt-roulette" : "wmt-suspense-host";
     if (ladderHost.className !== hostClass) ladderHost.className = hostClass;
-    if (roulette) sizeRoulette(ladderHost, parts.cardBox);
+    if (roulette) sizeRoulette(ladderHost, parts.cardBox, parts.table);
     if (ladderHost.parentElement !== parts.cardBox) parts.cardBox.append(ladderHost);
     const key = `${r.at}-${parts.index}`;
     if (ladderKey !== key) {
@@ -745,16 +775,16 @@ function ensureRevealExtras(reveal, r) {
     updateLadder({id: null});
   }
 
-  // Panneau d'étiquettes : à droite de la carte s'il y a la place, sinon sous le bouton du bas ;
-  // caché pendant le suspense, effet de sortie compris (il dévoilerait la carte)
+  // Panneau d'étiquettes : sous le bouton du bas, ou à droite de la carte s'il y a la place hors
+  // révélation 3D (de part et d'autre de la carte, la rangée des autres cartes du paquet prend la
+  // place) ; caché pendant le suspense, effet de sortie compris (il dévoilerait la carte)
   if (card && isOn("revealTags") && !hidden) {
     if (!sideHost) {
       sideHost = document.createElement("div");
       sideHost.className = "wmt-reveal-side";
       updateSide = mountIsland(sideHost, RevealSide);
     }
-    const box = parts.cardBox.getBoundingClientRect();
-    const beside = box.right + 20 + 260 <= document.documentElement.clientWidth - 8;
+    const beside = !parts.table && parts.cardBox.getBoundingClientRect().right + 20 + 260 <= document.documentElement.clientWidth - 8;
     if (beside) {
       if (sideHost.parentElement !== parts.cardBox) parts.cardBox.append(sideHost);
     } else if (sideHost.parentElement !== parts.root || sideHost.previousElementSibling !== reveal) reveal.insertAdjacentElement("afterend", sideHost);
@@ -770,9 +800,10 @@ function ensureRevealExtras(reveal, r) {
 }
 
 // Son de la Légendaire du site : retenu par le script de la page (hook/main-world.js) tant qu'il
-// dévoilerait une carte cachée, joué à sa révélation. Le site le lance au clic qui passe à la
-// carte, avant de l'afficher : la retenue est donc posée d'avance, pour toute Légendaire du paquet
-// encore à révéler (et, dès l'ouverture d'un paquet, par le script de la page lui-même : arm).
+// dévoilerait une carte cachée, joué à sa révélation. Le site le lance au début du retournement de
+// la carte (révélation 3D) ou dès le clic qui y passe (sans 3D), avant qu'elle soit retenue : la
+// retenue est donc posée d'avance, pour toute Légendaire du paquet encore à révéler (et, dès
+// l'ouverture d'un paquet, par le script de la page lui-même : arm).
 let soundState = "";
 on("pack-opened", () => (soundState = ""));
 function syncLegendarySound(r, effect) {
@@ -788,12 +819,18 @@ function syncLegendarySound(r, effect) {
 }
 
 // Roulette : taille de la carte (les dos de la bande en sont une réduction) et demi-largeur de la
-// bande, centrée sur la carte sans sortir de l'écran (marge de 8 px, 560 px au plus de chaque côté)
-function sizeRoulette(host, cardBox) {
+// bande, centrée sur la carte sans sortir de la table des cartes (révélation 3D) ni de l'écran (marge
+// de 8 px, 560 px au plus de chaque côté). La carte est réduite par le site sur un écran bas
+// (transform) : les mesures de l'écran sont ramenées à son échelle, celle de la bande.
+function sizeRoulette(host, cardBox, table) {
   const box = cardBox.getBoundingClientRect();
+  const scale = box.width / (cardBox.offsetWidth || box.width) || 1;
+  const bounds = table?.getBoundingClientRect();
+  const left = Math.max(0, bounds?.left ?? 0);
+  const right = Math.min(document.documentElement.clientWidth, bounds?.right ?? Infinity);
   const mid = box.left + box.width / 2;
-  const half = Math.max(box.width / 2, Math.min(560, mid - 8, document.documentElement.clientWidth - mid - 8));
-  for (const [k, v] of [["--cw", box.width], ["--ch", box.height], ["--half", half]]) {
+  const half = Math.max(box.width / 2, Math.min(560, mid - left - 8, right - mid - 8)) / scale;
+  for (const [k, v] of [["--cw", cardBox.offsetWidth || box.width], ["--ch", cardBox.offsetHeight || box.height], ["--half", half]]) {
     const px = `${Math.round(v)}px`;
     if (host.style.getPropertyValue(k) !== px) host.style.setProperty(k, px);
   }
@@ -801,12 +838,16 @@ function sizeRoulette(host, cardBox) {
 
 // Carte du site pendant le suspense. Le style en ligne l'emporte sur la classe d'animation du site
 // (animate-card-flip…) ; il reste sur l'élément jusqu'à ce que le site le remplace (carte suivante),
-// sinon le retournement du site rejouerait.
+// sinon le retournement du site rejouerait. L'ombre de la carte (couleur de sa rareté) est cachée
+// avec elle.
+const cardShadow = (flip) => flip.closest(SEL.revealHero)?.querySelector(SEL.revealShadow);
 function holdCard(flip) {
   if (flip.dataset.wmtHeld) return;
   flip.dataset.wmtHeld = "1";
   flip.style.animation = "none";
   flip.style.opacity = "0";
+  const shadow = cardShadow(flip);
+  if (shadow) shadow.style.opacity = "0";
 }
 function enterCard(flip, card) {
   delete flip.dataset.wmtHeld;
@@ -814,9 +855,34 @@ function enterCard(flip, card) {
   const {back, ms} = ENTER[rarity];
   flip.style.opacity = "";
   flip.style.animation = `wmt-enter-${rarity} ${ms}ms ${back}ms both`;
+  const shadow = cardShadow(flip);
+  if (shadow) shadow.style.opacity = "";
+  relaySiteFlip(flip);
 }
-// Option désactivée pendant l'attente : la carte retrouve l'animation du site
+// Le site réagit au début de son retournement (son du retournement, son de la Légendaire) et à sa
+// fin (carte posée : feux d'artifice d'une Légendaire, reflet d'une shiny, carte retournée dans la
+// rangée). Remplacé par l'entrée de la Toolbox, il n'en voit rien : ces deux moments lui sont
+// signalés par les événements de son animation (son nom : celui de la classe animate-card-flip…),
+// le début tout de suite (sauf s'il l'a déjà vu), la fin quand l'entrée de la Toolbox se termine.
+const siteFlipStarted = new WeakSet();
+function noteSiteFlipStart(e) {
+  if (e.isTrusted && e.animationName?.startsWith("card-flip")) siteFlipStarted.add(e.target);
+}
+function relaySiteFlip(flip) {
+  const name = [...flip.classList].find((c) => c.startsWith("animate-card-flip"))?.slice("animate-".length) || "card-flip-3d";
+  const send = (type) => flip.dispatchEvent(new AnimationEvent(type, {animationName: name, bubbles: true}));
+  if (!siteFlipStarted.has(flip)) send("animationstart");
+  const landed = (e) => {
+    if (e.target !== flip || !e.animationName.startsWith("wmt-enter-")) return;
+    flip.removeEventListener("animationend", landed);
+    if (flip.isConnected) send("animationend");
+  };
+  flip.addEventListener("animationend", landed);
+}
+// Option désactivée pendant l'attente : la carte retrouve l'animation du site (et son ombre)
 function restoreCard(flip) {
+  const shadow = cardShadow(flip);
+  if (shadow) shadow.style.opacity = "";
   delete flip.dataset.wmtHeld;
   flip.style.opacity = "";
   flip.style.animation = "";
@@ -1167,11 +1233,22 @@ export function startSiteDom() {
   (document.head || document.documentElement).append(style);
   on("open-pack-human-check", async () => {
     try {
-      if (await openSitePackForHumanCheck()) return;
+      if (await openSitePackForHumanCheck()) {
+        toast(L("Le site demande une vérification : faites-la, « Tout ouvrir » reprendra ensuite avec les paquets restants.", 'The site asks for a check: complete it, and "Open all" will then resume with the remaining packs.'), {
+          duration: 15000,
+          action: {label: L("Ne pas reprendre", "Don't resume"), run: cancelOpenAllResume},
+        });
+        return;
+      }
     } catch (e) {
       console.warn("[WikiMasters Toolbox] vérification humaine des paquets", e);
     }
-    toast(L("La page Paquets n'a pas pu ouvrir le paquet pour afficher la vérification. Ouvrez un paquet depuis le site, puis faites la vérification vous-même.", "The Packs page could not open a pack to show the check. Open a pack from the site, then complete the check yourself."), {type: "error", duration: 10000});
+    // Le joueur peut encore ouvrir le paquet lui-même : la reprise reste prévue
+    toast(L("La page Paquets n'a pas pu ouvrir le paquet pour afficher la vérification. Ouvrez un paquet depuis le site et faites la vérification vous-même : « Tout ouvrir » reprendra ensuite.", 'The Packs page could not open a pack to show the check. Open a pack from the site and complete the check yourself: "Open all" will then resume.'), {
+      type: "error",
+      duration: 15000,
+      action: {label: L("Ne pas reprendre", "Don't resume"), run: cancelOpenAllResume},
+    });
   });
   const bump = () => {
     version++;
@@ -1191,6 +1268,8 @@ export function startSiteDom() {
   pulledTags.subscribe(schedule);
   // Étoile du site cliquée sur la carte révélée : son libellé change sans que la page soit reconstruite
   document.addEventListener("click", (e) => e.target.closest?.(SEL.starButton) && [50, 300, 1000].forEach((d) => setTimeout(schedule, d)), true);
+  // Retournement d'une carte révélée commencé par le site avant d'être retenu (relaySiteFlip)
+  document.addEventListener("animationstart", noteSiteFlipStart, true);
   // Récapitulatif et taux de drop dans la marge : leur place dépend de la largeur de la fenêtre
   window.addEventListener("resize", schedule, {passive: true});
   openAllState.subscribe(schedule);

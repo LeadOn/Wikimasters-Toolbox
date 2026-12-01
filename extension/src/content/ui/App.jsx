@@ -183,6 +183,28 @@ function TradeValuesWidget({path}) {
   );
 }
 
+// « Tout ouvrir » sur sa scène (resume : reprise après la vérification anti-robot, voir openAllPacks)
+async function runOpenAll({resume = false} = {}) {
+  showOpenAllStage();
+  try {
+    const r = await openAllPacks({resume});
+    if (r.humanCheck) {
+      // L'UI du site affiche la vérification après son bouton officiel. Le joueur la résout lui-même ;
+      // le paquet que le site ouvre ensuite reprend l'ouverture (open-all-resume).
+      openAllStage.set({open: false});
+      emit("open-pack-human-check", {});
+      return;
+    }
+    // Scène ouverte : l'erreur y est affichée
+    const shown = openAllStage.get().open;
+    if (openAllState.get().error) !shown && toast(openAllState.get().error, {type: "error", duration: 10000});
+    else if (!r.packs && !shown) toast(L("Aucun paquet ouvert.", "No pack opened."));
+  } catch (e) {
+    openAllStage.set({open: false});
+    toast(errorMessage(e), {type: "error"});
+  }
+}
+
 export function App() {
   const {open} = useStore(panel);
   const [path, setPath] = useState(location.pathname);
@@ -191,29 +213,16 @@ export function App() {
     const offs = [
       on("route", setPath),
       on("open-panel", ({tab} = {}) => openPanel(tab)),
-      on("open-all", async () => {
+      on("open-all", () => {
         // Ouverture en cours : le bouton rouvre sa scène
         if (openAllState.get().running) return showOpenAllStage();
         // La scène attend le premier paquet de cette ouverture (rien de la précédente)
         openAllState.set({batches: [], opened: 0, error: null});
-        showOpenAllStage();
-        try {
-          const r = await openAllPacks();
-          if (r.humanCheck) {
-            // L'UI du site affiche la vérification après son bouton officiel. Le joueur la résout lui-même.
-            openAllStage.set({open: false});
-            emit("open-pack-human-check", {});
-            return;
-          }
-          // Scène ouverte : l'erreur y est affichée
-          const shown = openAllStage.get().open;
-          if (openAllState.get().error) !shown && toast(openAllState.get().error, {type: "error", duration: 10000});
-          else if (!r.packs && !shown) toast(L("Aucun paquet ouvert.", "No pack opened."));
-        } catch (e) {
-          openAllStage.set({open: false});
-          toast(errorMessage(e), {type: "error"});
-        }
+        runOpenAll();
       }),
+      // Vérification anti-robot faite par le joueur : le paquet que le site vient d'ouvrir reprend
+      // l'ouverture interrompue, sur la même scène
+      on("open-all-resume", () => runOpenAll({resume: true})),
       on("extension-stale", () =>
         toast(L("La Toolbox a été mise à jour : rechargez la page WikiMasters pour qu'elle continue d'enregistrer vos données.", "The Toolbox has been updated: reload the WikiMasters page so it keeps recording your data."), {
           type: "error",

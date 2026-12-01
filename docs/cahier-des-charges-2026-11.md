@@ -55,7 +55,7 @@ Décisions arrêtées :
 - collection (`main h1`, recherche « Rechercher par titre ou catégorie... », `aria-label="Trier la collection"` avec les options Rareté / Nom / Favoris / Date d'ajout) ;
 - fiche d'une carte (`div.fixed.inset-0`, `h2`, grande carte `glow-*`) ;
 - marché (50 cartes reliées à `/marketplace/{uuid}`) et page d'une enchère (`main h1`, carte `glow-*`) ;
-- paquets (bouton « Ouvrir », compteur « 20 / 20 paquets disponibles » juste après) ;
+- paquets (paquet à déchirer `button[aria-label="Ouvrir un paquet"]` ou, selon le déploiement, bouton « Ouvrir » à l'image `img[alt="Ouvrir un paquet"]`, compteur « 20 / 20 paquets disponibles » juste après ; révélation en table `.table-clip` / `.table-track` / `.table-hero`, pastilles `.table-pips`, plus de compteur « Carte n / N » : relevé le 30/11/2026) ;
 - profil d'un ami (`main h1`, onglets Vitrine / Collection) ;
 - fenêtre d'échange (« Moi : 0 cartes », « <ami> : 0 cartes », onglet « Mes cartes » en `border-b-2`, « Rechercher... »).
 
