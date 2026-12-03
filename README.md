@@ -4,6 +4,13 @@
 
 Extension de navigateur **non officielle** pour [WikiMasters](https://www.wiki-masters.com/), faite par des joueurs pour des joueurs : tri automatique des cartes, prix du marché, échanges, paquets, familles et succès, directement dans les pages du site.
 
+> [!CAUTION]
+> **Projet archivé : utilisation fortement déconseillée.** WikiMasters Toolbox n'est plus maintenue et ne recevra plus aucune mise à jour. Ne l'installez pas ; si elle est installée, **retirez-la de votre navigateur** (voir [Installation](#installation)).
+>
+> Elle est née pour combler les manques de l'expérience de jeu et faire vivre la passion des joueurs et de la communauté. L'équipe de WikiMasters ayant choisi de réprimander, voire de bannir, les joueurs qui cherchaient à améliorer leur expérience de jeu, nous arrêtons toute activité autour du jeu, et nous en sommes sincèrement désolés. La dernière version (2.13.0) affiche un message d'adieu à chaque ouverture du site et propose de désactiver la Toolbox. Merci à toutes celles et ceux qui l'ont utilisée, testée et enrichie.
+>
+> Le reste de cette page décrit l'extension telle qu'elle était, pour mémoire.
+
 > **Avertissement.** Les règles de la communauté de WikiMasters interdisent les bots, scripts et outils qui jouent ou interagissent à votre place, ainsi que la modification ou l'interception du trafic du site, et ses conditions d'utilisation prévoient la suspension ou le bannissement d'un compte, notamment en cas d'utilisation d'automatisation. Utiliser cette extension peut donc être considéré comme contraire à ces règles. Le joueur qui choisit de l'utiliser le fait en connaissance de cause et sous sa seule responsabilité, y compris en cas de sanction ou de bannissement de son compte ; le ou les développeurs ne peuvent en être tenus responsables. L'extension est fournie telle quelle, sans garantie, et demande d'accepter cet avertissement avant de démarrer.
 
 *[English summary below](#english)*
@@ -35,9 +42,10 @@ Chaque fonction se désactive dans les réglages. Rien n'est écrit sur votre co
 
 ## Installation
 
-**Chrome, Edge, Brave, Opera** : installez *WikiMasters Toolbox* depuis le [Chrome Web Store](https://chromewebstore.google.com/detail/wikimasters-toolbox/akiompkjikkfmmmgekgficomoahhhajh), puis rechargez wiki-masters.com. L'entrée **Toolbox** apparaît dans le menu du site, et l'icône de l'extension ouvre les actions rapides.
+**Installation fortement déconseillée** : le projet est archivé. Si l'extension est installée, retirez-la :
 
-**Firefox** : installez *WikiMasters Toolbox* depuis [Firefox Add-ons](https://addons.mozilla.org/fr/firefox/addon/wikimasters-toolbox/), puis rechargez wiki-masters.com.
+- **Chrome, Edge, Brave, Opera** : menu Extensions › Gérer les extensions › WikiMasters Toolbox › Supprimer ;
+- **Firefox** : menu › Extensions et thèmes › WikiMasters Toolbox › ⋯ › Supprimer.
 
 **Depuis le code source** (Chrome 120+ ou Firefox 128+) :
 
@@ -83,6 +91,13 @@ Le dépôt contient un moteur de tri partagé (`core/`), l'extension (`extension
 
 ## English
 
+> [!CAUTION]
+> **Archived project: use strongly discouraged.** WikiMasters Toolbox is no longer maintained and will not receive any further update. Do not install it; if it is installed, **please remove it from your browser** (Chrome, Edge, Brave, Opera: Extensions menu › Manage extensions › Remove; Firefox: menu › Add-ons and themes › ⋯ › Remove).
+>
+> It was born to make up for the game's user-experience shortcomings and to keep the passion of players and of the community alive. Since the WikiMasters team chose to reprimand, and even ban, players who wanted a better game experience, we are stopping all activity around the game, and we are truly sorry. The final version (2.13.0) shows a farewell message each time you open the site and offers to turn the Toolbox off. Thank you to everyone who used, tested and improved it.
+>
+> The rest of this section describes the extension as it was, for the record.
+
 > **Warning.** WikiMasters' community rules forbid bots, scripts and tools that play or interact on your behalf, as well as modifying or intercepting the site's traffic, and its terms of use provide for suspending or banning an account, in particular when automation is used. Using this extension may therefore be considered a breach of these rules. Players who choose to use it do so knowingly and at their own risk, including if their account is sanctioned or banned; the developer or developers cannot be held responsible. The extension is provided as is, without warranty, and asks you to accept this warning before it starts.
 
 WikiMasters Toolbox is an **unofficial** browser extension for [WikiMasters](https://www.wiki-masters.com/), made by players for players. Right inside the site's pages, it adds:
@@ -103,6 +118,6 @@ The interface adapts to small screens (mobile browsers that support extensions, 
 
 Every feature can be turned off. Nothing is written to your account without a click (except the automatic options you turn on: sorting pulled cards, claiming achievements), there is no third-party server, and your data stays in your browser ([privacy policy](PRIVACY.md)). The interface is in English unless your browser is set to French; the default theme and tag names (`Doublon`, "Pour : …") stay in French, and themes can be renamed in the settings. The documentation is in French: see the [user guide](docs/guide.md).
 
-Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/wikimasters-toolbox/akiompkjikkfmmmgekgficomoahhhajh) (Chrome, Edge, Brave, Opera) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/wikimasters-toolbox/), then reload wiki-masters.com.
+Installing it is strongly discouraged: the project is archived (see above to remove it).
 
 To build from source: `npm install && npm run build`, then load `dist/chrome` as an unpacked extension (`chrome://extensions`, developer mode) or `dist/firefox/manifest.json` as a temporary add-on in Firefox 128+.

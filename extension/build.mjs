@@ -29,8 +29,8 @@ const FIREFOX_EXTRA_HOSTS = [
 // Description de l'extension dans la langue du navigateur (_locales), anglais à défaut, comme l'interface.
 // 132 caractères au plus (Chrome Web Store).
 const LOCALES = {
-  en: {description: "Unofficial tools for WikiMasters: card sorting, market prices, filters, trades, auctions, packs, families and achievements."},
-  fr: {description: "Outils non officiels pour WikiMasters : tri des cartes, prix du marché, filtres, échanges, enchères, paquets, familles et succès."},
+  en: {description: "ARCHIVED, no longer maintained: use strongly discouraged. Unofficial WikiMasters tools; this final version only says goodbye."},
+  fr: {description: "ARCHIVÉE, plus maintenue : usage fortement déconseillé. Outils non officiels pour WikiMasters ; cette version fait ses adieux."},
 };
 
 function writeLocales(out) {

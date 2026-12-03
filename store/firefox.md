@@ -1,5 +1,8 @@
 # Firefox Add-ons (AMO)
 
+> **Projet archivé.** La 2.13.0 est la dernière version : voir « Projet archivé » dans `README.md` pour
+> la publier, puis masquer la fiche.
+
 Fiche publique : <https://addons.mozilla.org/fr/firefox/addon/wikimasters-toolbox/>
 Tableau de bord : <https://addons.mozilla.org/developers/addon/wikimasters-toolbox/edit>
 
@@ -9,8 +12,8 @@ Tableau de bord : <https://addons.mozilla.org/developers/addon/wikimasters-toolb
 |---|---|
 | Nom | WikiMasters Toolbox |
 | URL | `wikimasters-toolbox` |
-| Résumé anglais (250 car. max) | Unofficial tools for WikiMasters: card sorting, market prices, filters, trades, auctions, packs, families and achievements. |
-| Résumé français | Outils non officiels pour WikiMasters : tri des cartes, prix du marché, filtres, échanges, enchères, paquets, familles et succès. |
+| Résumé anglais (250 car. max) | ARCHIVED, no longer maintained: use strongly discouraged. Unofficial WikiMasters tools; this final version only says goodbye. |
+| Résumé français | ARCHIVÉE, plus maintenue : usage fortement déconseillé. Outils non officiels pour WikiMasters ; cette version fait ses adieux. |
 | Description | « Detailed description (English) » puis « Description détaillée (français) » de `fiche.md` (texte brut) |
 | Catégories | Jeux et divertissements (Firefox et Firefox pour Android) |
 | Page d'accueil | https://github.com/LeadOn/Wikimasters-Toolbox |
@@ -49,4 +52,6 @@ The Firefox build is written to dist/firefox (npm run package also zips it as di
 Network: the extension talks only to wiki-masters.com and the Supabase project the site itself uses (same requests as the site, with the player's own session), and, for the optional "missing images" feature, to the Wikipedia and Wikidata APIs. No data is sent anywhere else; settings and caches stay in browser.storage.local.
 
 Writes to the player's account (sorting tags, selling, discarding, opening packs, claiming achievements) only happen on an explicit click, except two automatic options that are off by default and that the player turns on.
+
+This is the final release of an archived project. On every wiki-masters.com page load, the extension first shows a farewell message and starts nothing while it is open. "Turn off the Toolbox" stops it for good (stored in browser.storage.local): no feature, no panel, no request; the message then explains how to remove the extension. Features only start if the player closes the message without turning the Toolbox off.
 ```

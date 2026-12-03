@@ -1,5 +1,22 @@
 # Publier WikiMasters Toolbox sur le Chrome Web Store et Firefox Add-ons
 
+## Projet archivé
+
+WikiMasters Toolbox n'est plus maintenue. La **2.13.0** est la dernière version : elle affiche un message
+d'adieu à chaque ouverture du site et propose de désactiver la Toolbox. Les fiches (`fiche.md`,
+`firefox.md`) annoncent l'archivage et déconseillent fortement l'utilisation de l'extension.
+
+1. **Publier la 2.13.0** avec les nouvelles fiches, dans les deux langues (voir « Mises à jour » plus
+   bas) : c'est elle qui montre le message d'adieu aux joueurs qui ont déjà l'extension. Le résumé
+   (« ARCHIVÉE… ») vient du manifeste : il change avec le paquet.
+2. **Laisser la 2.13.0 se diffuser** : les navigateurs mettent à jour d'eux-mêmes les extensions
+   installées, en quelques heures ou quelques jours.
+3. **Ensuite seulement, retirer les fiches** des recherches pour que plus personne ne l'installe :
+   Chrome Web Store, *Distribution* → *Non répertorié* (ou retrait de la publication) ; Firefox Add-ons,
+   masquer le module. Les joueurs qui l'ont déjà la gardent, mais ne recevraient plus de mise à jour :
+   d'où l'ordre des étapes.
+4. **Archiver le dépôt GitHub** (*Settings* → *Archive this repository*) une fois tout publié.
+
 Tout ce que les tableaux de bord demandent est dans ce dossier (Firefox : `firefox.md`) :
 
 | Fichier | Contenu |

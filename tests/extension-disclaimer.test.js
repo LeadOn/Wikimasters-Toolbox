@@ -111,3 +111,24 @@ test("pont du hook : rien n'est transmis avant l'acceptation, les réponses gard
   assert.equal(seen2.length, 100);
   assert.equal(seen2[0], 20, "les plus anciennes sont oubliées");
 });
+
+test("message d'adieu : Toolbox active tant que le joueur ne la désactive pas, désactivation gardée", async () => {
+  const data = fakeBrowser({disclaimer: {version: 1, acceptedAt: 1, refusedAt: null}});
+  let f = loadExtensionModule("extension/src/content/state/farewell.js");
+  await f.farewell.ready;
+  assert.equal(f.isDisabled(), false, "pas encore désactivée");
+  f.farewellView.set({open: true});
+  f.disableToolbox();
+  assert.equal(f.isDisabled(), true);
+  assert.equal(f.farewellView.get().open, true, "la fenêtre reste ouverte pour expliquer comment retirer l'extension");
+  f.closeFarewell();
+  assert.equal(f.farewellView.get().open, false);
+  await flush();
+  assert.ok(data.farewell.disabledAt);
+
+  // Rechargement : toujours désactivée
+  fakeBrowser(data);
+  f = loadExtensionModule("extension/src/content/state/farewell.js");
+  await f.farewell.ready;
+  assert.equal(f.isDisabled(), true);
+});

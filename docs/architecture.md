@@ -81,6 +81,7 @@ extension/
         prices.js              cache des prix (partagé entre onglets), file de lecture à budget commun aux onglets (60 lectures / 10 min, moitié réservée aux demandes prioritaires) et à priorités (cartes tirées et fiche ouverte, cartes affichées, voie lente avec plafond journalier), pause après un refus du site, lecture passive de l'onglet Marché, prix fiable ou indicatif, export et import du cache en JSON (`core/price-file.js`)
         price-index.js         indexation des prix de toute la collection (option) : onglet meneur, ordre de lecture, avancement
         disclaimer.js          avertissement à accepter une fois avant que la Toolbox ne démarre (version du texte, choix du joueur)
+        farewell.js            fin du projet : message d'adieu affiché à chaque chargement, Toolbox désactivée par le joueur
       features/                fonctionnalités, sans interface
         sorter.js              tri : aperçu (planSort) puis application (applySort)
         autosort.js            tri des cartes tirées à l'ouverture d'un paquet (option)
@@ -110,6 +111,7 @@ extension/
         site-assets.js         fichiers du site repris pour la carte sans image : logo, textures de rareté
       ui/                      interface (Preact, dans un Shadow DOM)
         App.jsx                racine : panneau, dialogues, toasts, encart des échanges
+        Farewell.jsx           message d'adieu (fin du projet) : désactiver la Toolbox, puis retirer l'extension
         components.jsx         composants communs (carte en ligne ou en grand, carte sans image, montant, progression, message…)
         feedback.js            toasts et confirmations
         panel.css              styles du panneau et des blocs intégrés
@@ -231,7 +233,7 @@ Les scripts font la même chose que l'extension en ligne de commande, avec un to
 | `stonks.test.js` | Page Stonks : opérations du joueur, rapprochement vente → achat (carte, rareté, shiny ; jamais un achat postérieur), vue achat-revente (reventes seules, à la date de la vente), plus-value, rendement, périodes jour / semaine / mois en heure locale (changement d'heure, semaines du lundi) |
 | `extension-sniper.test.js` | Page Sniper : remise sur la mise minimale, prix fiable seulement, enchères finies et mes ventes écartées ; une page du marché par demande (paramètres du site), gardée 1 min, page suivante sur demande, réponse d'une lecture plus ancienne ignorée ; prix par la file commune, sans la voie lente, prix inconnus et mises les plus basses de leur rareté d'abord, lectures d'une liste quittée abandonnées |
 | `extension-stonks.test.js` | Journal de l'historique : mes enchères du marché (paramètres du site) et mes notifications triées, relues depuis la dernière, une opération vue deux fois comptée une fois, aucune écriture, cartes encore en stock d'après la collection, panne signalée sans perdre l'historique affiché |
-| `extension-disclaimer.test.js` | Avertissement : demandé au premier lancement, choix enregistré, nouvelle version du texte redemandée ; réponses du site gardées tant que le choix n'est pas connu, transmises si accepté, ignorées sinon |
+| `extension-disclaimer.test.js` | Avertissement : demandé au premier lancement, choix enregistré, nouvelle version du texte redemandée ; réponses du site gardées tant que le choix n'est pas connu, transmises si accepté, ignorées sinon ; message d'adieu : Toolbox désactivée gardée d'un chargement à l'autre |
 | `extension-price-budget.test.js` | Budget des prix partagé entre onglets : lectures simultanées toutes comptées, rafale respectée malgré la synchronisation du stockage |
 | `extension-price-index.test.js` | Indexation des prix : désactivée par défaut, cartes jamais lues d'abord (les plus rares, doublons avant), plafond journalier, arrêt et désactivation au premier refus du site, liste des cartes enregistrée et reprise au rechargement (pas de relecture de la collection) ; budget des prix : rafale limitée, fiche ouverte avant les cartes affichées, refus du site → pause des seules lectures de prix, carte gardée en file |
 | `extension-collection-view.test.js` | Collection filtrée : critères cumulés, jamais vendues (toute rareté ou la sienne), intervalle de prix (prix fiables seulement, recalculés quand les réglages changent ; bornes incluses, facultatives, remises dans l'ordre), lecture de l'historique du site (une requête par carte, la plus rare d'abord, sans réessai, pas de relecture d'un prix récent, format inattendu : plus aucune lecture), mots-clés inclus ou exclus, ouverture depuis la grille du site ; exemplaire visé (jamais un favori, shiny en dernier), une requête par carte, arrêt à la première erreur, collection relue après une écriture sans réponse |

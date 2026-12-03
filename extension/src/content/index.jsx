@@ -1,6 +1,6 @@
 // Point d'entrée de WikiMasters Toolbox dans les pages wiki-masters.com (monde isolé).
 import {render} from "preact";
-import {useStore} from "./lib/store";
+import {createStore, useStore} from "./lib/store";
 import {ext, extensionAlive} from "./lib/ext";
 import {startHookBridge, emit} from "./lib/bus";
 import {startRegistry} from "./lib/registry";
@@ -20,8 +20,10 @@ import {startPriceIndex, indexProgress, indexState} from "./state/price-index";
 import {isOn} from "./state/settings";
 import {slowBudget, slowSpeed, slowStoppedBy} from "./state/prices";
 import {disclaimer, disclaimerView, isAccepted, mustAsk} from "./state/disclaimer";
+import {farewell, farewellView, isDisabled} from "./state/farewell";
 import {App, openPanel} from "./ui/App";
 import {Disclaimer} from "./ui/Disclaimer";
+import {Farewell} from "./ui/Farewell";
 import {announceNews} from "./ui/tabs/NewsTab";
 import {hasNews} from "./state/news";
 import {toast, errorMessage} from "./ui/feedback";
@@ -31,21 +33,23 @@ if (!window.__wmtContent) {
   window.__wmtContent = true;
 
   // À document_start : écouter le hook avant que le site ne fasse ses premières requêtes. Tant que
-  // l'avertissement (state/disclaimer.js) n'est pas accepté, les réponses du site ne sont transmises à
-  // aucune fonctionnalité : les dernières sont seulement gardées, et transmises à l'acceptation.
+  // l'avertissement (state/disclaimer.js) n'est pas accepté, ou si le joueur a désactivé la Toolbox
+  // (message d'adieu, state/farewell.js), les réponses du site ne sont transmises à aucune
+  // fonctionnalité : les dernières sont seulement gardées, et transmises au démarrage.
   let choiceKnown = false;
-  const flushHook = startHookBridge(() => choiceKnown && isAccepted());
+  const flushHook = startHookBridge(() => choiceKnown && isAccepted() && !isDisabled());
   startRegistry();
-  disclaimer.ready.then(() => {
+  Promise.all([disclaimer.ready, farewell.ready]).then(() => {
     choiceKnown = true;
     flushHook();
   });
 
-  // Fonctionnalités qui agissent d'elles-mêmes : démarrées une fois l'avertissement accepté
-  let started = false;
+  // Fonctionnalités qui agissent d'elles-mêmes : démarrées une fois l'avertissement accepté et le
+  // message d'adieu fermé sans désactiver la Toolbox
+  const running = createStore({started: false});
   const startFeatures = () => {
-    if (started) return;
-    started = true;
+    if (running.get().started || isDisabled()) return;
+    running.set({started: true});
     flushHook();
     startNotificationSound();
     startSiteDom();
@@ -59,19 +63,24 @@ if (!window.__wmtContent) {
     announceNews().catch((e) => console.warn("[WikiMasters Toolbox] nouveautés", e));
   };
 
-  // Panneau et blocs de la Toolbox seulement après acceptation ; avant, la fenêtre d'avertissement
+  // Message d'adieu d'abord, puis l'avertissement ; panneau et blocs de la Toolbox seulement une fois
+  // les fonctionnalités démarrées, jamais si elle est désactivée
   const Root = () => {
     useStore(disclaimer);
+    useStore(farewell);
+    const {open} = useStore(farewellView);
+    const {started} = useStore(running);
     return (
       <>
-        <Disclaimer />
-        {isAccepted() && <App />}
+        <Farewell reload={started} />
+        {!open && !isDisabled() && <Disclaimer />}
+        {started && isAccepted() && !isDisabled() && <App />}
       </>
     );
   };
 
   const boot = async () => {
-    await Promise.all([settings.ready, profiles.ready, disclaimer.ready]);
+    await Promise.all([settings.ready, profiles.ready, disclaimer.ready, farewell.ready]);
     const host = document.createElement("div");
     host.id = "wikimasters-toolbox";
     const attach = () => host.isConnected || (document.body || document.documentElement).append(host);
@@ -86,12 +95,20 @@ if (!window.__wmtContent) {
     // Si le site reconstruit le <body> (erreur de rendu, changement de mise en page), la Toolbox
     // est raccrochée telle quelle, avec son état
     setInterval(attach, 1500);
-    if (isAccepted()) startFeatures();
-    else {
-      // Premier lancement (ou nouvelle version du texte) : l'avertissement s'affiche d'office
-      if (mustAsk()) disclaimerView.set({open: true});
-      disclaimer.subscribe(() => isAccepted() && startFeatures());
-    }
+    // Message d'adieu à chaque chargement ; la Toolbox ne démarre qu'une fois fermé sans la désactiver
+    let asked = false;
+    const proceed = () => {
+      if (farewellView.get().open || isDisabled()) return;
+      if (isAccepted()) startFeatures();
+      else if (!asked) {
+        asked = true;
+        // Premier lancement (ou nouvelle version du texte) : l'avertissement s'affiche d'office
+        if (mustAsk()) disclaimerView.set({open: true});
+      }
+    };
+    farewellView.subscribe(proceed);
+    disclaimer.subscribe(proceed);
+    farewellView.set({open: true});
   };
   // Après le chargement complet : le site (React) doit avoir fini d'hydrater la page avant
   // qu'on y ajoute quoi que ce soit, sinon React signale un décalage et re-rend tout.
@@ -102,6 +119,22 @@ if (!window.__wmtContent) {
   // Messages de la popup d'extension
   if (extensionAlive())
     ext.runtime.onMessage.addListener((msg, _sender, reply) => {
+      if (msg?.type === "show-farewell") {
+        farewellView.set({open: true});
+        reply({ok: true});
+        return;
+      }
+      // Toolbox désactivée : la popup ne peut que rouvrir le message d'adieu
+      if (isDisabled()) {
+        if (msg?.type === "status") {
+          const s = readSession();
+          reply({connected: Boolean(s), username: s?.username || null, disabled: true});
+          return;
+        }
+        farewellView.set({open: true});
+        reply({ok: true});
+        return;
+      }
       // Avertissement pas encore accepté : la popup ne peut que le rouvrir
       if (!isAccepted()) {
         if (msg?.type === "status") {

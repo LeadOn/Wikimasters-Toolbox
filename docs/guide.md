@@ -1,5 +1,7 @@
 # Guide de WikiMasters Toolbox
 
+> **La Toolbox n'est plus maintenue.** Depuis la version 2.13.0, un message d'adieu s'affiche à chaque ouverture du site : désactivez la Toolbox, puis retirez l'extension de votre navigateur (voir [Message d'adieu](#message-dadieu)).
+
 WikiMasters Toolbox est une extension **non officielle** pour [wiki-masters.com](https://www.wiki-masters.com/), faite par des joueurs pour des joueurs. Elle ajoute au site ce qui manque pour gérer une grosse collection : tri automatique des cartes, prix du marché, recherche d'échanges, suivi des paquets et des enchères, familles de cartes à compléter.
 
 Ce guide décrit tout ce que fait l'extension, page par page puis onglet par onglet.
@@ -10,6 +12,7 @@ Ce guide décrit tout ce que fait l'extension, page par page puis onglet par ong
 - [La popup de l'extension](#la-popup-de-lextension)
 - [Comment une carte est triée](#comment-une-carte-est-triée)
 - [Réglages](#réglages-1)
+- [Message d'adieu](#message-dadieu)
 - [Avertissement](#avertissement)
 - [Sécurité et vie privée](#sécurité-et-vie-privée)
 - [Questions fréquentes](#questions-fréquentes)
@@ -369,7 +372,8 @@ L'icône de l'extension dans la barre du navigateur ouvre des raccourcis :
 - **Trier mes nouvelles cartes** : ouvre la Toolbox et lance l'aperçu ;
 - **Ouvrir la Toolbox**, ou directement l'onglet *Échanges*, *Enchères*, *Prix* ou *Familles* ;
 - **Nouveautés de la Toolbox**, après une mise à jour, tant que l'onglet *Nouveautés* n'a pas été ouvert ;
-- **Tout ouvrir**, avec le nombre de paquets disponibles.
+- **Tout ouvrir**, avec le nombre de paquets disponibles ;
+- **Message d'adieu de la Toolbox**, pour le relire. Une fois la Toolbox désactivée, la popup ne propose plus que *Relire le message d'adieu*.
 
 Hors de wiki-masters.com, elle propose d'ouvrir le site. Si elle demande de recharger la page, c'est que l'extension a été installée ou mise à jour après l'ouverture de l'onglet.
 
@@ -475,6 +479,13 @@ Le champ de recherche en haut de l'onglet retrouve une option par un mot de son 
 L'onglet règle aussi le **nombre de ventes minimum sur 12 semaines pour un prix fiable** (3), le **quota de lectures de prix** (60 par 10 minutes et rafale de 10 par 30 secondes par défaut, partagé entre onglets), le **délai de l'alerte de fin d'enchère** (2 minutes), les **thèmes de tri** (voir [Personnaliser les thèmes](#personnaliser-les-thèmes)) et la couleur de `Doublon`, et permet de vider le cache des prix, d'oublier les collections d'amis enregistrées ou de tout réinitialiser.
 
 ---
+
+## Message d'adieu
+
+La Toolbox s'arrête : elle était née pour combler les manques de l'expérience de jeu et faire vivre la passion des joueurs et de la communauté, et l'équipe de WikiMasters a choisi de réprimander, voire de bannir, les joueurs qui cherchaient à améliorer leur expérience de jeu. À chaque chargement d'une page du site, un message d'adieu s'affiche avant tout le reste (avant même l'[avertissement](#avertissement)) :
+
+- *Désactiver la Toolbox* l'arrête pour de bon : elle n'ajoute plus rien aux pages, ne lit plus rien sur le site et n'écrit plus rien sur votre compte. Le message indique alors comment retirer l'extension (Chrome, Edge, Brave, Opera : *Extensions › Gérer les extensions › Supprimer* ; Firefox : *Extensions et thèmes › ⋯ › Supprimer*). Si la Toolbox tournait déjà dans la page (message rouvert depuis la popup), fermer le message recharge la page.
+- *Fermer* laisse la Toolbox démarrer comme avant, jusqu'au prochain chargement d'une page, où le message revient.
 
 ## Avertissement
 

@@ -8,6 +8,42 @@ Une section par version, la plus récente en premier. Pour chaque version :
   partir de `extension/changelog.json`, qui alimente aussi l'onglet Nouveautés de l'extension.
 - Le Chrome Web Store n'a pas de champ de notes de version : rien à saisir.
 
+## 2.13.0
+
+### Note complète
+
+```
+v2.13.0 : projet archivé, message d'adieu à chaque chargement
+
+- Message d'adieu (state/farewell.js, ui/Farewell.jsx) affiché à chaque
+  chargement d'une page du site, avant l'avertissement ; rien ne démarre tant
+  qu'il est ouvert. « Désactiver la Toolbox » l'arrête pour de bon
+  (disabledAt) : ni fonctionnalité, ni panneau, ni réponse du site transmise ;
+  le message explique ensuite comment retirer l'extension. Popup : relire le
+  message ; une fois désactivée, plus que ce bouton.
+- Projet archivé : résumés du manifeste, fiches du Chrome Web Store et de
+  Firefox Add-ons et README annoncent l'archivage et déconseillent fortement
+  l'utilisation de l'extension.
+```
+
+### Firefox Add-ons : notes de version (anglais)
+
+```
+What's new in 2.13.0
+
+Toolbox
+- The Toolbox is coming to an end. A farewell message shows each time you open the site: it explains why, and offers to turn the Toolbox off before you remove the extension from your browser. Thank you for everything.
+```
+
+### Firefox Add-ons : notes de version (français)
+
+```
+Nouveautés de la 2.13.0
+
+Toolbox
+- La Toolbox s'arrête. Un message d'adieu s'affiche à chaque ouverture du site : il explique pourquoi, et propose de désactiver la Toolbox avant de retirer l'extension de votre navigateur. Merci pour tout.
+```
+
 ## 2.12.1
 
 ### Note complète

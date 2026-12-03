@@ -62,6 +62,17 @@
   },
   "releases": [
     {
+      "version": "2.13.0",
+      "date": "2026-12-03",
+      "items": [
+        {
+          "area": "toolbox",
+          "fr": "La Toolbox s'arrête. Un message d'adieu s'affiche à chaque ouverture du site : il explique pourquoi, et propose de désactiver la Toolbox avant de retirer l'extension de votre navigateur. Merci pour tout.",
+          "en": "The Toolbox is coming to an end. A farewell message shows each time you open the site: it explains why, and offers to turn the Toolbox off before you remove the extension from your browser. Thank you for everything."
+        }
+      ]
+    },
+    {
       "version": "2.12.1",
       "date": "2026-12-01",
       "items": [

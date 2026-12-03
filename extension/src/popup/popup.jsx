@@ -63,7 +63,18 @@ function Popup() {
           {L("Ouvrir WikiMasters", "Open WikiMasters")}
         </button>
       )}
-      {onSite && status && status.accepted === false && (
+      {onSite && status?.disabled && (
+        <>
+          <p class="sub">{L("La Toolbox est désactivée et n'est plus maintenue. Retirez l'extension de votre navigateur.", "The Toolbox is turned off and no longer maintained. Remove the extension from your browser.")}</p>
+          <button class="primary" onClick={() => send({type: "show-farewell"})}>
+            {L("Relire le message d'adieu", "Read the farewell message again")}
+          </button>
+        </>
+      )}
+      {onSite && status && !status.disabled && (
+        <button onClick={() => send({type: "show-farewell"})}>{L("Message d'adieu de la Toolbox", "The Toolbox's farewell message")}</button>
+      )}
+      {onSite && status && !status.disabled && status.accepted === false && (
         <>
           <p class="sub">{L("La Toolbox est inactive tant que son avertissement n'est pas accepté.", "The Toolbox stays inactive until its warning is accepted.")}</p>
           <button class="primary" onClick={() => send({type: "show-disclaimer"})}>
@@ -71,8 +82,8 @@ function Popup() {
           </button>
         </>
       )}
-      {onSite && status?.connected && status.accepted !== false && status.priceIndex && <p class="sub index">{indexLine(status.priceIndex)}</p>}
-      {onSite && status?.connected && status.accepted !== false && (
+      {onSite && status?.connected && !status.disabled && status.accepted !== false && status.priceIndex && <p class="sub index">{indexLine(status.priceIndex)}</p>}
+      {onSite && status?.connected && !status.disabled && status.accepted !== false && (
         <>
           <button class="primary" onClick={() => send({type: "sort-new"})}>
             <Icon name="sort" size={16} /> {L("Trier mes nouvelles cartes", "Sort my new cards")}
